@@ -6,6 +6,33 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <LinearLayout
+        android:id="@+id/recorder_options"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/big_margin"
+        android:orientation="horizontal"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <Button
+            android:id="@+id/open_profiles"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAllCaps="false"
+            tools:text="Profiles · Default" />
+
+        <Button
+            android:id="@+id/open_shortcuts"
+            style="?attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/recordly_shortcuts"
+            android:textAllCaps="false" />
+    </LinearLayout>
+
     <com.visualizer.amplitude.AudioRecordView
         android:id="@+id/recorder_visualizer"
         android:layout_width="match_parent"
@@ -20,7 +47,20 @@
         app:chunkSpace="1dp"
         app:chunkWidth="3dp"
         app:layout_constraintBottom_toTopOf="@+id/recording_duration"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toBottomOf="@id/recorder_options" />
+
+    <TextView
+        android:id="@+id/recorder_hint"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:gravity="center"
+        android:padding="16dp"
+        android:textSize="16sp"
+        app:layout_constraintTop_toTopOf="@id/recorder_visualizer"
+        app:layout_constraintBottom_toBottomOf="@id/recorder_visualizer"
+        app:layout_constraintStart_toStartOf="@id/recorder_visualizer"
+        app:layout_constraintEnd_toEndOf="@id/recorder_visualizer"
+        tools:text="Tap the microphone to record" />
 
     <org.fossify.commons.views.MyTextView
         android:id="@+id/recording_duration"
@@ -39,7 +79,7 @@
         android:layout_height="@dimen/fab_size"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:clickable="true"
-        android:contentDescription="@string/cancel"
+        android:contentDescription="@string/discard_recording"
         android:focusable="true"
         android:padding="@dimen/normal_margin"
         android:src="@drawable/ic_cancel_recording_vector"
@@ -55,13 +95,13 @@
         android:id="@+id/toggle_recording_button"
         android:layout_width="@dimen/toggle_recording_button_size"
         android:layout_height="@dimen/toggle_recording_button_size"
-        android:layout_marginBottom="@dimen/big_margin"
+        android:layout_marginBottom="4dp"
         android:background="@drawable/circle_button_background"
         android:clickable="true"
         android:focusable="true"
         android:padding="@dimen/normal_margin"
         android:src="@drawable/ic_start_recording_vector"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/record_action"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
 
@@ -80,5 +120,38 @@
         app:layout_constraintStart_toEndOf="@+id/toggle_recording_button"
         app:layout_constraintTop_toTopOf="@id/toggle_recording_button"
         tools:visibility="visible" />
+
+    <TextView
+        android:id="@+id/record_action"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:importantForAccessibility="no"
+        android:paddingBottom="12dp"
+        android:textSize="14sp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="@id/toggle_recording_button"
+        app:layout_constraintEnd_toEndOf="@id/toggle_recording_button" />
+
+    <TextView
+        android:id="@+id/discard_action"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:importantForAccessibility="no"
+        android:paddingBottom="12dp"
+        android:textSize="14sp"
+        app:layout_constraintTop_toTopOf="@id/record_action"
+        app:layout_constraintStart_toStartOf="@id/cancel_recording_button"
+        app:layout_constraintEnd_toEndOf="@id/cancel_recording_button" />
+
+    <TextView
+        android:id="@+id/save_action"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:importantForAccessibility="no"
+        android:paddingBottom="12dp"
+        android:textSize="14sp"
+        app:layout_constraintTop_toTopOf="@id/record_action"
+        app:layout_constraintStart_toStartOf="@id/save_recording_button"
+        app:layout_constraintEnd_toEndOf="@id/save_recording_button" />
 
 </org.fossify.voicerecorder.fragments.RecorderFragment>

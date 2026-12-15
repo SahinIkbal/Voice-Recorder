@@ -1,0 +1,12 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="#17242D" android:padding="2dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+<TextView android:id="@+id/w_profile" android:layout_width="0dp" android:layout_weight="2" android:layout_height="match_parent" android:layout_margin="1dp" android:gravity="center" android:maxLines="2" android:ellipsize="end" android:textSize="13sp" android:textColor="#FFFFFF" android:textStyle="bold"/>
+<TextView android:id="@+id/w_elapsed" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_margin="1dp" android:gravity="center" android:maxLines="2" android:ellipsize="end" android:textSize="13sp" android:textColor="#FFFFFF" android:textStyle="bold"/>
+<TextView android:id="@+id/w_level" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_margin="1dp" android:gravity="center" android:maxLines="2" android:ellipsize="end" android:textSize="13sp" android:textColor="#FFFFFF" android:textStyle="bold"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+<TextView android:id="@+id/w_pause" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_margin="1dp" android:gravity="center" android:maxLines="2" android:ellipsize="end" android:textSize="13sp" android:textColor="#FFFFFF" android:textStyle="bold"/>
+<TextView android:id="@+id/w_mark" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_margin="1dp" android:gravity="center" android:maxLines="2" android:ellipsize="end" android:textSize="13sp" android:textColor="#FFFFFF" android:textStyle="bold"/>
+<TextView android:id="@+id/w_rec" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_margin="1dp" android:gravity="center" android:maxLines="2" android:ellipsize="end" android:textSize="13sp" android:textColor="#FFFFFF" android:textStyle="bold"/>
+</LinearLayout>
+</LinearLayout>

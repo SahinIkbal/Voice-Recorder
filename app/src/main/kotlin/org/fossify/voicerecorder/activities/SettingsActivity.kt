@@ -23,7 +23,6 @@ import org.fossify.commons.helpers.sumByInt
 import org.fossify.commons.models.RadioItem
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.databinding.ActivitySettingsBinding
-import org.fossify.voicerecorder.dialogs.FilenamePatternDialog
 import org.fossify.voicerecorder.dialogs.MoveRecordingsDialog
 import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.extensions.deleteTrashedRecordings
@@ -55,10 +54,17 @@ class SettingsActivity : SimpleActivity() {
 
         setupEdgeToEdge(padBottomSystem = listOf(binding.settingsNestedScrollview))
         setupMaterialScrollListener(binding.settingsNestedScrollview, binding.settingsAppbar)
+        if (intent.getBooleanExtra("show_audio",false)) {
+            binding.settingsNestedScrollview.post {
+                binding.settingsNestedScrollview.scrollTo(0,binding.settingsExtensionHolder.top)
+            }
+        }
     }
 
     override fun onResume() {
         super.onResume()
+        binding.profiles.text = "Recording profiles  ·  " + org.fossify.voicerecorder.helpers.Profiles(this).label()
+        binding.profiles.setOnClickListener { startActivity(Intent(this, ProfilesActivity::class.java)) }
         setupTopAppBar(binding.settingsAppbar, NavigationIcon.Arrow)
 
         setupCustomizeColors()
@@ -171,9 +177,7 @@ class SettingsActivity : SimpleActivity() {
     private fun setupFilenamePattern() {
         binding.settingsFilenamePattern.text = config.filenamePattern
         binding.settingsFilenamePatternHolder.setOnClickListener {
-            FilenamePatternDialog(this) { newPattern ->
-                binding.settingsFilenamePattern.text = newPattern
-            }
+            startActivity(Intent(this,ProfilesActivity::class.java))
         }
     }
 
@@ -182,6 +186,7 @@ class SettingsActivity : SimpleActivity() {
         binding.settingsExtensionHolder.setOnClickListener {
             val items = arrayListOf(
                 RadioItem(EXTENSION_M4A, getString(R.string.m4a)),
+                RadioItem(org.fossify.voicerecorder.helpers.EXTENSION_WAV, "WAV · PCM 16-bit"),
                 RadioItem(EXTENSION_MP3, getString(R.string.mp3_experimental))
             )
 

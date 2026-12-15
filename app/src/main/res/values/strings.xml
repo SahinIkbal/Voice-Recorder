@@ -46,4 +46,14 @@
         Haven't found some strings? There's more at
         https://github.com/FossifyOrg/Commons/tree/master/commons/src/main/res
     -->
+    <string name="recordly_profiles">Profiles · %1$s</string>
+    <string name="recordly_shortcuts">Shortcuts</string>
+    <string name="recordly_hint">Tap the microphone to record\n\n%1$s · %2$s\n%3$s</string>
+    <string name="recordly_record">Record</string>
+    <string name="recordly_pause">Pause</string>
+    <string name="recordly_resume">Resume</string>
+    <string name="recordly_save">Save</string>
+    <string name="recordly_discard">Discard</string>
+    <string name="recordly_start_error">Recording could not start</string>
+    <string name="recordly_profiles_title">Recording profiles</string>
 </resources>

@@ -13,18 +13,20 @@ class Config(context: Context) : BaseConfig(context) {
         fun newInstance(context: Context) = Config(context)
     }
 
+    private val prefix = Profiles(context).prefix
+
     var saveRecordingsFolder: String
-        get() = prefs.getString(SAVE_RECORDINGS, context.getDefaultRecordingsFolder())!!
-        set(saveRecordingsFolder) = prefs.edit().putString(SAVE_RECORDINGS, saveRecordingsFolder)
+        get() = prefs.getString(prefix + SAVE_RECORDINGS, context.getDefaultRecordingsFolder())!!
+        set(saveRecordingsFolder) = prefs.edit().putString(prefix + SAVE_RECORDINGS, saveRecordingsFolder)
             .apply()
 
     var extension: Int
-        get() = prefs.getInt(EXTENSION, EXTENSION_M4A)
-        set(extension) = prefs.edit().putInt(EXTENSION, extension).apply()
+        get() = prefs.getInt(prefix + EXTENSION, EXTENSION_M4A)
+        set(extension) = prefs.edit().putInt(prefix + EXTENSION, extension).apply()
 
     var microphoneMode: Int
-        get() = prefs.getInt(MICROPHONE_MODE, MediaRecorder.AudioSource.DEFAULT)
-        set(audioSource) = prefs.edit { putInt(MICROPHONE_MODE, audioSource) }
+        get() = prefs.getInt(prefix + MICROPHONE_MODE, MediaRecorder.AudioSource.DEFAULT)
+        set(audioSource) = prefs.edit { putInt(prefix + MICROPHONE_MODE, audioSource) }
 
     fun getMicrophoneModeText(mode: Int) = context.getString(
         when (mode) {
@@ -38,19 +40,19 @@ class Config(context: Context) : BaseConfig(context) {
     )
 
     var bitrate: Int
-        get() = prefs.getInt(BITRATE, DEFAULT_BITRATE)
-        set(bitrate) = prefs.edit().putInt(BITRATE, bitrate).apply()
+        get() = prefs.getInt(prefix + BITRATE, DEFAULT_BITRATE)
+        set(bitrate) = prefs.edit().putInt(prefix + BITRATE, bitrate).apply()
 
     var samplingRate: Int
-        get() = prefs.getInt(SAMPLING_RATE, DEFAULT_SAMPLING_RATE)
-        set(samplingRate) = prefs.edit().putInt(SAMPLING_RATE, samplingRate).apply()
+        get() = prefs.getInt(prefix + SAMPLING_RATE, DEFAULT_SAMPLING_RATE)
+        set(samplingRate) = prefs.edit().putInt(prefix + SAMPLING_RATE, samplingRate).apply()
 
     var recordAfterLaunch: Boolean
         get() = prefs.getBoolean(RECORD_AFTER_LAUNCH, false)
         set(recordAfterLaunch) = prefs.edit().putBoolean(RECORD_AFTER_LAUNCH, recordAfterLaunch)
             .apply()
 
-    fun getExtensionText() = context.getString(
+    fun getExtensionText() = if (extension == EXTENSION_WAV) "WAV · PCM 16-bit" else context.getString(
         when (extension) {
             EXTENSION_M4A -> R.string.m4a
             EXTENSION_OGG -> R.string.ogg_opus
@@ -58,7 +60,7 @@ class Config(context: Context) : BaseConfig(context) {
         }
     )
 
-    fun getExtension() = context.getString(
+    fun getExtension() = if (extension == EXTENSION_WAV) "wav" else context.getString(
         when (extension) {
             EXTENSION_M4A -> R.string.m4a
             EXTENSION_OGG -> R.string.ogg
@@ -98,6 +100,6 @@ class Config(context: Context) : BaseConfig(context) {
         }
 
     var filenamePattern: String
-        get() = prefs.getString(FILENAME_PATTERN, DEFAULT_FILENAME_PATTERN)!!
-        set(filenamePattern) = prefs.edit { putString(FILENAME_PATTERN, filenamePattern) }
+        get() = prefs.getString(prefix + FILENAME_PATTERN, DEFAULT_FILENAME_PATTERN)!!
+        set(filenamePattern) = prefs.edit { putString(prefix + FILENAME_PATTERN, filenamePattern) }
 }

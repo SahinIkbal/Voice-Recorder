@@ -1,5 +1,10 @@
 package org.fossify.voicerecorder.services
 
+import org.fossify.voicerecorder.helpers.Profiles
+import org.fossify.voicerecorder.helpers.Naming
+import org.fossify.voicerecorder.helpers.refreshProfiles
+import org.fossify.commons.extensions.createSAFDirectorySdk30
+import org.fossify.commons.extensions.getDoesFilePathExistSdk30
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
@@ -13,8 +18,7 @@ import android.os.IBinder
 import android.provider.DocumentsContract
 import androidx.core.app.NotificationCompat
 import androidx.core.content.FileProvider
-import org.fossify.commons.extensions.createDocumentUriUsingFirstParentTreeUri
-import org.fossify.commons.extensions.createSAFFileSdk30
+import org.fossify.voicerecorder.extensions.createDocumentFile
 import org.fossify.commons.extensions.getDocumentFile
 import org.fossify.commons.extensions.getFilenameFromPath
 import org.fossify.commons.extensions.getLaunchIntent
@@ -29,7 +33,6 @@ import org.fossify.voicerecorder.BuildConfig
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.activities.SplashActivity
 import org.fossify.voicerecorder.extensions.config
-import org.fossify.voicerecorder.extensions.getFormattedFilename
 import org.fossify.voicerecorder.extensions.updateWidgets
 import org.fossify.voicerecorder.helpers.CANCEL_RECORDING
 import org.fossify.voicerecorder.helpers.EXTENSION_MP3
@@ -51,12 +54,26 @@ import java.util.TimerTask
 
 class RecorderService : Service() {
     companion object {
-        var isRunning = false
+        @Volatile var isRunning = false
+        var active = ""
+        var sessionName = ""
+        @Volatile var paused = false
+        @Volatile var level = 0
+        @Volatile var elapsed = 0
+        fun clock() = java.lang.String.format(java.util.Locale.ROOT,"%02d:%02d",elapsed/60,elapsed%60)
 
         private const val AMPLITUDE_UPDATE_MS = 75L
     }
 
 
+    private var automate = false
+    private var limit = 0
+    private var silence = 0
+    private var quietSeconds = 0
+    private val peak = java.util.concurrent.atomic.AtomicInteger()
+    private val marks = mutableListOf<Int>()
+    private lateinit var naming: Naming
+    private var pattern = ""
     private var recordingPath = ""
     private var resultUri: Uri? = null
 
@@ -73,10 +90,17 @@ class RecorderService : Service() {
 
         when (intent.action) {
             GET_RECORDER_INFO -> broadcastRecorderInfo()
-            STOP_AMPLITUDE_UPDATE -> amplitudeTimer.cancel()
-            TOGGLE_PAUSE -> togglePause()
-            CANCEL_RECORDING -> cancelRecording()
-            else -> startRecording()
+            STOP_AMPLITUDE_UPDATE -> Unit
+            TOGGLE_PAUSE -> if (isRunning) togglePause()
+            CANCEL_RECORDING -> if (recorder != null) cancelRecording()
+            "mark" -> if (isRunning) {
+                marks.add(elapsed)
+                toast("Bookmark " + clock())
+            }
+            else -> if (!isRunning) {
+                intent.getStringExtra("profile")?.let { Profiles(this).select(it) }
+                startRecording()
+            }
         }
 
         return START_NOT_STICKY
@@ -85,38 +109,56 @@ class RecorderService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         stopRecording()
+        broadcastStatus()
         isRunning = false
+        paused = false
         updateWidgets(false)
     }
 
     // mp4 output format with aac encoding should produce good enough m4a files according to https://stackoverflow.com/a/33054794/1967672
     @SuppressLint("DiscouragedApi")
     private fun startRecording() {
+        val profiles = Profiles(this)
+        active = profiles.id
+        sessionName = profiles.name()
+        automate = profiles.field("automate") == "yes"
+        limit = profiles.field("limit").toIntOrNull() ?: 0
+        if (config.extension == org.fossify.voicerecorder.helpers.EXTENSION_WAV && limit !in 1..44000) limit = 44000
+        silence = profiles.field("silence").toIntOrNull() ?: 0
+        paused = false
+        elapsed = 0
+        level = 0
         isRunning = true
-        updateWidgets(true)
-        if (status == RECORDING_RUNNING) {
-            return
-        }
-
-        val defaultFolder = File(config.saveRecordingsFolder)
-        if (!defaultFolder.exists()) {
-            defaultFolder.mkdir()
-        }
-
-        val recordingFolder = defaultFolder.absolutePath
-        recordingPath = "$recordingFolder/${getFormattedFilename()}.${config.getExtension()}"
-        resultUri = null
-
         try {
-            recorder = if (recordMp3()) {
+            startForeground(RECORDER_RUNNING_NOTIF_ID, showNotification())
+            updateWidgets(true)
+            naming = Naming(sessionName, profiles.field("title"), profiles.reserve())
+            pattern = config.filenamePattern
+            var folder = File(config.saveRecordingsFolder)
+            for (part in profiles.field("sub").split('/').filter { it.isNotBlank() }) {
+                folder = File(folder,naming.render(part))
+                if (isRPlus() && !getDoesFilePathExistSdk30(folder.absolutePath)) {
+                    createSAFDirectorySdk30(folder.absolutePath)
+                }
+            }
+            if (!isRPlus()) folder.mkdirs()
+            if (folder.path != config.saveRecordingsFolder) {
+                val dirs = getSharedPreferences("recording-folders",0)
+                val root = config.saveRecordingsFolder
+                dirs.edit().putStringSet(root,dirs.getStringSet(root,emptySet()).orEmpty()+folder.path).apply()
+            }
+            recordingPath = unique(folder, naming.render(pattern), config.getExtension()).absolutePath
+            resultUri = null
+            recorder = if (config.extension == org.fossify.voicerecorder.helpers.EXTENSION_WAV) {
+                org.fossify.voicerecorder.recorder.WavRecorder(this)
+            } else if (recordMp3()) {
                 Mp3Recorder(this)
             } else {
                 MediaRecorderWrapper(this)
             }
 
             if (isRPlus()) {
-                val fileUri = createDocumentUriUsingFirstParentTreeUri(recordingPath)
-                createSAFFileSdk30(recordingPath)
+                val fileUri = createDocumentFile(recordingPath) ?: error("Check the recording folder permission")
                 resultUri = fileUri
                 contentResolver.openFileDescriptor(fileUri, "w")!!
                     .use { recorder?.setOutputFile(it) }
@@ -139,15 +181,21 @@ class RecorderService : Service() {
             duration = 0
             status = RECORDING_RUNNING
             broadcastRecorderInfo()
-            startForeground(RECORDER_RUNNING_NOTIF_ID, showNotification())
 
             durationTimer = Timer()
             durationTimer.scheduleAtFixedRate(getDurationUpdateTask(), 1000, 1000)
 
             startAmplitudeUpdates()
         } catch (e: Exception) {
-            showErrorToast(e)
-            stopRecording()
+            val message = when (e) {
+                is SecurityException -> "Check microphone access and reselect the save folder in Recording profiles."
+                else -> e.localizedMessage ?: "Check the save folder and make sure the microphone is available."
+            }
+            EventBus.getDefault().post(Events.StartFailed(message))
+            toast(getString(R.string.recordly_start_error))
+            runCatching { recorder?.release() }
+            recorder = null
+            stopSelf()
         }
     }
 
@@ -156,28 +204,59 @@ class RecorderService : Service() {
         amplitudeTimer.cancel()
         status = RECORDING_STOPPED
 
-        recorder?.apply {
+        val current = recorder ?: return
+        recorder = null
+        val seconds = duration
+        val savedProfile = sessionName
+        val stopped = runCatching { current.stop() }.isSuccess
+        val released = runCatching { current.release() }.isSuccess
+        if (!stopped || !released) {
+            toast(R.string.recording_too_short)
+            EventBus.getDefault().post(Events.RecordingCompleted())
+            return
+        }
+        ensureBackgroundThread {
             try {
-                stop()
-                release()
-            } catch (
-                @Suppress(
-                    "TooGenericExceptionCaught",
-                    "SwallowedException"
-                ) e: RuntimeException
-            ) {
-                toast(R.string.recording_too_short)
-            } catch (e: Exception) {
+                val file = File(recordingPath)
+                if ("{duration}" in pattern) runCatching {
+                    val dest = unique(file.parentFile!!,naming.render(pattern,seconds),file.extension)
+                    if (isRPlus() || isPathOnSD(recordingPath)) {
+                        resultUri = DocumentsContract.renameDocument(contentResolver,resultUri!!,dest.name) ?: return@runCatching
+                    } else {
+                        if (!file.renameTo(dest)) return@runCatching
+                        resultUri = FileProvider.getUriForFile(this,"${BuildConfig.APPLICATION_ID}.provider",dest)
+                    }
+                    recordingPath = dest.path
+                }
+                val uri = resultUri ?: return@ensureBackgroundThread
+                val actualName = if (!isRPlus() && !isPathOnSD(recordingPath)) null else androidx.documentfile.provider.DocumentFile.fromSingleUri(this,uri)?.name
+                if (!actualName.isNullOrEmpty()) recordingPath = File(file.parentFile,actualName).path
+                val size = contentResolver.openFileDescriptor(uri,"r")?.use { it.statSize } ?: 0L
+                if (size <= 0L) { toast(R.string.recording_too_short); return@ensureBackgroundThread }
+                if (marks.isNotEmpty()) getSharedPreferences("bookmarks",0).edit()
+                    .putString(if (isRPlus()) uri.toString() else recordingPath,marks.joinToString(",")).apply()
+                if (automate) sendBroadcast(Intent("org.fossify.voicerecorder.RECORDING_SAVED")
+                    .setPackage("com.llamalab.automate")
+                    .putExtra("filename",File(recordingPath).name)
+                    .putExtra("path",recordingPath).putExtra("profile",savedProfile))
+                recordingSavedSuccessfully(uri)
+                MediaScannerConnection.scanFile(this,arrayOf(recordingPath),arrayOf(recordingPath.getMimeType()),null)
+            } catch (e:Exception) {
                 showErrorToast(e)
-                e.printStackTrace()
-            }
-
-            ensureBackgroundThread {
-                scanRecording()
+            } finally {
                 EventBus.getDefault().post(Events.RecordingCompleted())
             }
         }
-        recorder = null
+    }
+
+    private fun unique(folder:File, base:String, ext:String):File {
+        var index = 0
+        while (true) {
+            val suffix = if (index == 0) "" else "_$index"
+            val file = File(folder,"$base$suffix.$ext")
+            if (!file.exists() && !(isRPlus() && getDoesFilePathExistSdk30(file.path))) return file
+            index++
+        }
     }
 
     private fun cancelRecording() {
@@ -194,12 +273,13 @@ class RecorderService : Service() {
         }
 
         recorder = null
-        if (isRPlus()) {
-            val recordingUri = createDocumentUriUsingFirstParentTreeUri(recordingPath)
-            DocumentsContract.deleteDocument(contentResolver, recordingUri)
-        } else {
-            File(recordingPath).delete()
-        }
+        runCatching {
+            if (isRPlus() || isPathOnSD(recordingPath)) {
+                resultUri?.let { DocumentsContract.deleteDocument(contentResolver, it) }
+            } else {
+                File(recordingPath).delete()
+            }
+        }.onFailure { toast("Could not remove the cancelled file") }
 
         EventBus.getDefault().post(Events.RecordingCompleted())
         stopSelf()
@@ -208,7 +288,6 @@ class RecorderService : Service() {
     private fun broadcastRecorderInfo() {
         broadcastDuration()
         broadcastStatus()
-        startAmplitudeUpdates()
     }
 
     @SuppressLint("DiscouragedApi")
@@ -228,25 +307,13 @@ class RecorderService : Service() {
                 recorder?.resume()
                 status = RECORDING_RUNNING
             }
+            paused = status == RECORDING_PAUSED
+            quietSeconds = 0
+            refreshProfiles(this)
             broadcastStatus()
             startForeground(RECORDER_RUNNING_NOTIF_ID, showNotification())
         } catch (e: Exception) {
             showErrorToast(e)
-        }
-    }
-
-    private fun scanRecording() {
-        MediaScannerConnection.scanFile(
-            this,
-            arrayOf(recordingPath),
-            arrayOf(recordingPath.getMimeType())
-        ) { _, uri ->
-            if (uri == null) {
-                toast(org.fossify.commons.R.string.unknown_error_occurred)
-                return@scanFile
-            }
-
-            recordingSavedSuccessfully(resultUri ?: uri)
         }
     }
 
@@ -259,6 +326,12 @@ class RecorderService : Service() {
         override fun run() {
             if (status == RECORDING_RUNNING) {
                 duration++
+                elapsed = duration
+                val amplitude = peak.getAndSet(0)
+                level = if (amplitude == 0) 0 else (1+amplitude/2500).coerceAtMost(7)
+                quietSeconds = if (amplitude < 350) quietSeconds+1 else 0
+                refreshProfiles(this@RecorderService,true)
+                if ((limit > 0 && duration >= limit) || (silence > 0 && quietSeconds >= silence)) stopSelf()
                 broadcastDuration()
             }
         }
@@ -269,7 +342,7 @@ class RecorderService : Service() {
             if (recorder != null) {
                 try {
                     EventBus.getDefault()
-                        .post(Events.RecordingAmplitude(recorder!!.getMaxAmplitude()))
+                        .post(Events.RecordingAmplitude(recorder!!.getMaxAmplitude().also { if (it > peak.get()) peak.set(it) }))
                 } catch (ignored: Exception) {
                 }
             }
@@ -287,8 +360,8 @@ class RecorderService : Service() {
         }
 
         val icon = R.drawable.ic_graphic_eq_vector
-        val title = label
-        val visibility = NotificationCompat.VISIBILITY_PUBLIC
+        val title = "$label · $sessionName"
+        val visibility = NotificationCompat.VISIBILITY_PRIVATE
         var text = getString(R.string.recording)
         if (status == RECORDING_PAUSED) {
             text += " (${getString(R.string.paused)})"

@@ -26,7 +26,7 @@
         android:allowBackup="true"
         android:appCategory="audio"
         android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_launcher_name"
+        android:label="@string/recordly_launcher_name"
         android:requestLegacyExternalStorage="true"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
@@ -45,6 +45,25 @@
             </intent-filter>
         </activity>
 
+<activity android:name=".activities.ProfilesActivity" android:exported="false"/>
+<activity android:name=".activities.PinActivity" android:exported="true" android:theme="@android:style/Theme.Material.Light.Dialog.Alert">
+<intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/></intent-filter></activity>
+<activity-alias android:name=".TilePreferences" android:targetActivity=".activities.ProfilesActivity" android:exported="true">
+<intent-filter><action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES"/><category android:name="android.intent.category.DEFAULT"/></intent-filter></activity-alias>
+<service android:name=".helpers.RecordTile" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:icon="@drawable/ic_microphone_vector" android:label="Record audio" android:exported="true">
+<intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service>
+<receiver android:name=".helpers.PinWidget" android:exported="false" android:label="Pinned recorder">
+ <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+ <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_pin"/></receiver>
+<receiver android:name=".helpers.SwitchWidget" android:exported="false" android:label="Profile switcher">
+ <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+ <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_switch"/></receiver>
+<receiver android:name=".helpers.ControlWidget" android:exported="false" android:label="Recording controls">
+ <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+ <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_control"/></receiver>
+<receiver android:name=".helpers.BoardWidget" android:exported="false" android:label="Profile dashboard">
+ <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+ <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_board"/></receiver>
         <receiver
             android:name=".helpers.MyWidgetRecordDisplayProvider"
             android:exported="true"

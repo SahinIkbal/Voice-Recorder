@@ -34,8 +34,6 @@ import org.fossify.voicerecorder.helpers.MyWidgetRecordDisplayProvider
 import org.fossify.voicerecorder.helpers.TOGGLE_WIDGET_UI
 import org.fossify.voicerecorder.models.Recording
 import java.io.File
-import java.util.Calendar
-import java.util.Locale
 import kotlin.math.roundToLong
 
 val Context.config: Config get() = Config.newInstance(applicationContext)
@@ -53,6 +51,7 @@ fun Context.drawableToBitmap(drawable: Drawable): Bitmap {
 }
 
 fun Context.updateWidgets(isRecording: Boolean) {
+    org.fossify.voicerecorder.helpers.refreshProfiles(this)
     val widgetIDs = AppWidgetManager.getInstance(applicationContext)
         ?.getAppWidgetIds(
             ComponentName(
@@ -122,10 +121,16 @@ fun Context.getAllRecordings(trashed: Boolean = false): ArrayList<Recording> {
     }
 }
 
+private fun Context.recordingFolders(folder:String, trashed:Boolean):List<String> {
+    if (trashed) return listOf(folder)
+    val nested = getSharedPreferences("recording-folders",0).getStringSet(folder,emptySet()).orEmpty()
+    return listOf(folder) + nested.filter { it.startsWith("$folder/") }
+}
+
 private fun Context.getRecordings(trashed: Boolean = false): ArrayList<Recording> {
     val recordings = ArrayList<Recording>()
     val folder = if (trashed) trashFolder else config.saveRecordingsFolder
-    val files = getDocumentSdk30(folder)?.listFiles() ?: return recordings
+    val files = recordingFolders(folder,trashed).flatMap { getDocumentSdk30(it)?.listFiles()?.toList().orEmpty() }
     files.forEach { file ->
         if (file.isAudioRecording()) {
             recordings.add(
@@ -166,7 +171,7 @@ private fun Context.getLegacyRecordings(trashed: Boolean = false): ArrayList<Rec
     } else {
         config.saveRecordingsFolder
     }
-    val files = File(folder).listFiles() ?: return recordings
+    val files = recordingFolders(folder,trashed).flatMap { File(it).listFiles()?.toList().orEmpty() }
 
     files.filter { it.isAudioFast() }.forEach {
         val id = it.hashCode()
@@ -237,25 +242,4 @@ fun Context.createDocumentFile(path: String): Uri? {
     } catch (@Suppress("SwallowedException") e: IllegalStateException) {
         null
     }
-}
-
-// move to commons in the future
-fun Context.getFormattedFilename(): String {
-    val pattern = config.filenamePattern
-    val calendar = Calendar.getInstance()
-
-    val year = calendar.get(Calendar.YEAR).toString()
-    val month = String.format(Locale.ROOT, "%02d", calendar.get(Calendar.MONTH) + 1)
-    val day = String.format(Locale.ROOT, "%02d", calendar.get(Calendar.DAY_OF_MONTH))
-    val hour = String.format(Locale.ROOT, "%02d", calendar.get(Calendar.HOUR_OF_DAY))
-    val minute = String.format(Locale.ROOT, "%02d", calendar.get(Calendar.MINUTE))
-    val second = String.format(Locale.ROOT, "%02d", calendar.get(Calendar.SECOND))
-
-    return pattern
-        .replace("%Y", year, false)
-        .replace("%M", month, false)
-        .replace("%D", day, false)
-        .replace("%h", hour, false)
-        .replace("%m", minute, false)
-        .replace("%s", second, false)
 }

@@ -311,7 +311,17 @@ class PlayerFragment(
         updateCurrentProgress(0)
         binding.playerProgressbar.progress = 0
         binding.playerProgressbar.max = recording?.duration ?: 0
-        binding.playerTitle.text = recording?.title ?: ""
+        val marks = recording?.let {
+            context.getSharedPreferences("bookmarks",0).getString(it.path,null)
+                ?.split(",")?.mapNotNull { value -> value.toIntOrNull() }
+        }.orEmpty()
+        binding.playerTitle.text = (recording?.title ?: "") + if (marks.isEmpty()) "" else "  ⚑ ${marks.size}"
+        binding.playerTitle.setOnClickListener {
+            if (marks.isNotEmpty()) android.app.AlertDialog.Builder(context).setTitle("Bookmarks")
+                .setItems(marks.map { it.getFormattedDuration() }.toTypedArray()) { _,index ->
+                    player?.seekTo(marks[index]*1000)
+                }.show()
+        }
         binding.playerProgressMax.text = (recording?.duration ?: 0).getFormattedDuration()
     }
 

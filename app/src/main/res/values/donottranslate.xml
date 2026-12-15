@@ -1,4 +1,5 @@
 <resources>
+    <string name="recordly_launcher_name" translatable="false">Recordly</string>
     <string name="package_name">org.fossify.voicerecorder</string>
     <string name="app_name">Fossify Voice Recorder</string>
     <string name="m4a">m4a</string>

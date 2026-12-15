@@ -1,7 +1,11 @@
 package org.fossify.voicerecorder.fragments
 
 import android.annotation.SuppressLint
+import android.app.AlertDialog
 import android.content.Context
+import org.fossify.voicerecorder.activities.ProfilesActivity
+import org.fossify.voicerecorder.helpers.Profiles
+import org.fossify.voicerecorder.helpers.showRecordingShortcuts
 import android.content.Intent
 import android.graphics.drawable.Drawable
 import android.os.Handler
@@ -76,8 +80,17 @@ class RecorderFragment(
         bus = EventBus.getDefault()
         bus!!.register(this)
 
+        binding.openProfiles.setOnClickListener {
+            context.startActivity(Intent(context, ProfilesActivity::class.java))
+        }
+        binding.openShortcuts.setOnClickListener { (context as? BaseSimpleActivity)?.showRecordingShortcuts() }
+        refreshView()
         updateRecordingDuration(0)
         binding.toggleRecordingButton.setDebouncedClickListener {
+            if (status != RECORDING_STOPPED) {
+                cycleRecordingState()
+                return@setDebouncedClickListener
+            }
             val activity = context as? BaseSimpleActivity
             activity?.ensureStoragePermission {
                 if (it) {
@@ -123,6 +136,10 @@ class RecorderFragment(
         binding.saveRecordingButton.applyColorFilter(properTextColor)
         binding.recorderVisualizer.chunkColor = properPrimaryColor
         binding.recordingDuration.setTextColor(properTextColor)
+        binding.openProfiles.setTextColor(properPrimaryColor.getContrastColor())
+        binding.openShortcuts.setTextColor(properTextColor)
+        listOf(binding.recordAction, binding.saveAction, binding.discardAction, binding.recorderHint)
+            .forEach { it.setTextColor(properTextColor) }
     }
 
     private fun updateRecordingDuration(duration: Int) {
@@ -130,7 +147,7 @@ class RecorderFragment(
     }
 
     private fun getToggleButtonIcon(): Drawable {
-        val drawable = if (status == RECORDING_RUNNING || status == RECORDING_PAUSED) {
+        val drawable = if (status == RECORDING_RUNNING) {
             R.drawable.ic_pause_recording_vector
         } else {
             R.drawable.ic_start_recording_vector
@@ -157,8 +174,7 @@ class RecorderFragment(
             }
         }
 
-        status = if (status == RECORDING_RUNNING) RECORDING_PAUSED else RECORDING_RUNNING
-        binding.toggleRecordingButton.setImageDrawable(getToggleButtonIcon())
+
     }
 
     private fun startRecording() {
@@ -209,6 +225,31 @@ class RecorderFragment(
 
     @SuppressLint("DiscouragedApi")
     private fun refreshView() {
+        val idle = status == RECORDING_STOPPED
+        val config = context.config
+        val profiles = Profiles(context)
+        binding.openProfiles.text = resources.getString(R.string.recordly_profiles, profiles.name())
+        binding.recorderHint.beVisibleIf(idle)
+        if (idle) {
+            val folder = config.saveRecordingsFolder.trimEnd('/').substringAfterLast('/')
+            binding.recorderHint.text = resources.getString(
+                R.string.recordly_hint, profiles.name(), config.getExtension().uppercase(), folder
+            )
+        }
+        val action = when (status) {
+            RECORDING_RUNNING -> R.string.recordly_pause
+            RECORDING_PAUSED -> R.string.recordly_resume
+            else -> R.string.recordly_record
+        }
+        binding.recordAction.setText(action)
+        binding.toggleRecordingButton.contentDescription = resources.getString(action)
+        binding.discardAction.setText(R.string.recordly_discard)
+        binding.saveAction.setText(R.string.recordly_save)
+        binding.discardAction.beVisibleIf(!idle)
+        binding.saveAction.beVisibleIf(!idle)
+        binding.discardAction.setOnClickListener { binding.cancelRecordingButton.performClick() }
+        binding.saveAction.setOnClickListener { binding.saveRecordingButton.performClick() }
+        binding.recordAction.setOnClickListener { binding.toggleRecordingButton.performClick() }
         binding.toggleRecordingButton.setImageDrawable(getToggleButtonIcon())
         binding.saveRecordingButton.beVisibleIf(status != RECORDING_STOPPED)
         binding.cancelRecordingButton.beVisibleIf(status != RECORDING_STOPPED)
@@ -236,6 +277,17 @@ class RecorderFragment(
     }
 
     @Suppress("unused")
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    fun startFailed(event: Events.StartFailed) {
+        val activity = context as? BaseSimpleActivity ?: return
+        if (activity.isFinishing || activity.isDestroyed || !isShown) return
+        AlertDialog.Builder(activity)
+            .setTitle(R.string.recordly_start_error)
+            .setMessage(event.reason)
+            .setPositiveButton(R.string.recordly_profiles_title) { _, _ -> binding.openProfiles.performClick() }
+            .setNegativeButton(android.R.string.ok, null).show()
+    }
+
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun gotDurationEvent(event: Events.RecordingDuration) {
         updateRecordingDuration(event.duration)

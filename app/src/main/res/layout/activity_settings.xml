@@ -34,6 +34,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
+            <Button android:id="@+id/profiles" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="12dp" />
 
             <TextView
                 android:id="@+id/settings_color_customization_section_label"
