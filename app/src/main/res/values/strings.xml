@@ -56,4 +56,6 @@
     <string name="recordly_discard">Discard</string>
     <string name="recordly_start_error">Recording could not start</string>
     <string name="recordly_profiles_title">Recording profiles</string>
+    <string name="widget_studio">Widget studio</string>
+    <string name="recordly_quality">Audio quality</string>
 </resources>

@@ -15,7 +15,9 @@
         android:padding="@dimen/activity_margin"
         android:text="@string/recycle_bin_empty"
         android:textSize="@dimen/bigger_text_size"
-        android:textStyle="italic"
+        android:fontFamily="sans-serif-medium"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
         android:visibility="gone" />
 
     <com.google.android.material.progressindicator.CircularProgressIndicator

@@ -14,7 +14,8 @@ import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.humanizePath
 import org.fossify.commons.extensions.toast
 import org.fossify.commons.extensions.updateTextColors
-import org.fossify.commons.helpers.IS_CUSTOMIZING_COLORS
+import org.fossify.voicerecorder.helpers.Config
+import org.fossify.voicerecorder.helpers.Profiles
 import org.fossify.commons.helpers.NavigationIcon
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.helpers.isQPlus
@@ -44,6 +45,8 @@ import kotlin.math.abs
 import kotlin.system.exitProcess
 
 class SettingsActivity : SimpleActivity() {
+    private val audioProfile by lazy { intent.getStringExtra("audio_profile") }
+    private val audioConfig by lazy { Config(this, audioProfile ?: Profiles(this).id) }
     private var recycleBinContentSize = 0
     private lateinit var binding: ActivitySettingsBinding
 
@@ -54,59 +57,52 @@ class SettingsActivity : SimpleActivity() {
 
         setupEdgeToEdge(padBottomSystem = listOf(binding.settingsNestedScrollview))
         setupMaterialScrollListener(binding.settingsNestedScrollview, binding.settingsAppbar)
-        if (intent.getBooleanExtra("show_audio",false)) {
-            binding.settingsNestedScrollview.post {
-                binding.settingsNestedScrollview.scrollTo(0,binding.settingsExtensionHolder.top)
-            }
-        }
+        val onlyAudio = audioProfile != null
+        binding.settingsAudioCard.beVisibleIf(onlyAudio)
+        listOf(binding.settingsLinks, binding.settingsRecordCard, binding.settingsGeneralCard,
+            binding.settingsTrashCard, binding.settingsThemeCard).forEach { it.beVisibleIf(!onlyAudio) }
     }
 
     override fun onResume() {
         super.onResume()
-        binding.profiles.text = "Recording profiles  ·  " + org.fossify.voicerecorder.helpers.Profiles(this).label()
-        binding.profiles.setOnClickListener { startActivity(Intent(this, ProfilesActivity::class.java)) }
         setupTopAppBar(binding.settingsAppbar, NavigationIcon.Arrow)
-
-        setupCustomizeColors()
-        setupCustomizeWidgetColors()
-        setupUseEnglish()
-        setupLanguage()
-        setupChangeDateTimeFormat()
-        setupSaveRecordingsFolder()
-        setupFilenamePattern()
-        setupExtension()
-        setupBitrate()
-        setupSamplingRate()
-        setupMicrophoneMode()
-        setupRecordAfterLaunch()
-        setupKeepScreenOn()
-        setupUseRecycleBin()
-        setupEmptyRecycleBin()
-        updateTextColors(binding.settingsNestedScrollview)
-
-        arrayOf(
-            binding.settingsColorCustomizationSectionLabel,
-            binding.settingsGeneralSettingsLabel,
-            binding.settingsRecordingSectionLabel,
-            binding.settingsAudioSectionLabel,
-            binding.settingsRecycleBinLabel
-        ).forEach {
-            it.setTextColor(getProperPrimaryColor())
+        val p = Profiles(this)
+        if (audioProfile != null) {
+            binding.settingsToolbar.title = getString(R.string.recordly_quality)
+            binding.settingsAudioSectionLabel.text = p.label(audioProfile!!)
+            setupExtension()
+            setupBitrate()
+            setupSamplingRate()
+            setupMicrophoneMode()
+        } else {
+            binding.profilesSummary.text = p.label() + "  ·  Files, limits and automation"
+            binding.studioSummary.text = "Preview, labels, colors and size"
+            binding.qualitySummary.text = "${config.getExtensionText()}  ·  ${config.bitrate/1000} kbps  ·  ${p.name()}"
+            binding.profiles.setOnClickListener { startActivity(Intent(this,ProfilesActivity::class.java)) }
+            binding.studio.setOnClickListener { startActivity(Intent(this,WidgetStudioActivity::class.java)) }
+            binding.quality.setOnClickListener {
+                startActivity(Intent(this,SettingsActivity::class.java).putExtra("audio_profile",p.id))
+            }
+            setupCustomizeColors()
+            setupUseEnglish()
+            setupLanguage()
+            setupChangeDateTimeFormat()
+            setupSaveRecordingsFolder()
+            setupFilenamePattern()
+            setupRecordAfterLaunch()
+            setupKeepScreenOn()
+            setupUseRecycleBin()
+            setupEmptyRecycleBin()
         }
+        updateTextColors(binding.settingsNestedScrollview)
+        listOf(binding.settingsColorCustomizationSectionLabel, binding.settingsGeneralSettingsLabel,
+            binding.settingsRecordingSectionLabel, binding.settingsAudioSectionLabel,
+            binding.settingsRecycleBinLabel).forEach { it.setTextColor(getProperPrimaryColor()) }
     }
 
     private fun setupCustomizeColors() {
         binding.settingsColorCustomizationHolder.setOnClickListener {
             startCustomizationActivity()
-        }
-    }
-
-    private fun setupCustomizeWidgetColors() {
-        binding.settingsWidgetColorCustomizationHolder.setOnClickListener {
-            Intent(this, WidgetRecordDisplayConfigureActivity::class.java).apply {
-                putExtra(IS_CUSTOMIZING_COLORS, true)
-                startActivity(this)
-            }
         }
     }
 
@@ -177,12 +173,12 @@ class SettingsActivity : SimpleActivity() {
     private fun setupFilenamePattern() {
         binding.settingsFilenamePattern.text = config.filenamePattern
         binding.settingsFilenamePatternHolder.setOnClickListener {
-            startActivity(Intent(this,ProfilesActivity::class.java))
+            startActivity(Intent(this,ProfileEditorActivity::class.java))
         }
     }
 
     private fun setupExtension() {
-        binding.settingsExtension.text = config.getExtensionText()
+        binding.settingsExtension.text = audioConfig.getExtensionText()
         binding.settingsExtensionHolder.setOnClickListener {
             val items = arrayListOf(
                 RadioItem(EXTENSION_M4A, getString(R.string.m4a)),
@@ -194,9 +190,9 @@ class SettingsActivity : SimpleActivity() {
                 items.add(RadioItem(EXTENSION_OGG, getString(R.string.ogg_opus)))
             }
 
-            RadioGroupDialog(this@SettingsActivity, items, config.extension) {
-                config.extension = it as Int
-                binding.settingsExtension.text = config.getExtensionText()
+            RadioGroupDialog(this@SettingsActivity, items, audioConfig.extension) {
+                audioConfig.extension = it as Int
+                binding.settingsExtension.text = audioConfig.getExtensionText()
                 adjustBitrate()
                 adjustSamplingRate()
             }
@@ -204,14 +200,14 @@ class SettingsActivity : SimpleActivity() {
     }
 
     private fun setupBitrate() {
-        binding.settingsBitrate.text = getBitrateText(config.bitrate)
+        binding.settingsBitrate.text = getBitrateText(audioConfig.bitrate)
         binding.settingsBitrateHolder.setOnClickListener {
-            val items = BITRATES[config.extension]!!
+            val items = BITRATES[audioConfig.extension]!!
                 .map { RadioItem(it, getBitrateText(it)) } as ArrayList
 
-            RadioGroupDialog(this@SettingsActivity, items, config.bitrate) {
-                config.bitrate = it as Int
-                binding.settingsBitrate.text = getBitrateText(config.bitrate)
+            RadioGroupDialog(this@SettingsActivity, items, audioConfig.bitrate) {
+                audioConfig.bitrate = it as Int
+                binding.settingsBitrate.text = getBitrateText(audioConfig.bitrate)
                 adjustSamplingRate()
             }
         }
@@ -222,26 +218,26 @@ class SettingsActivity : SimpleActivity() {
     }
 
     private fun adjustBitrate() {
-        val availableBitrates = BITRATES[config.extension]!!
-        if (!availableBitrates.contains(config.bitrate)) {
-            val currentBitrate = config.bitrate
+        val availableBitrates = BITRATES[audioConfig.extension]!!
+        if (!availableBitrates.contains(audioConfig.bitrate)) {
+            val currentBitrate = audioConfig.bitrate
             val closestBitrate = availableBitrates.minByOrNull { abs(it - currentBitrate) }
                 ?: DEFAULT_BITRATE
 
-            config.bitrate = closestBitrate
-            binding.settingsBitrate.text = getBitrateText(config.bitrate)
+            audioConfig.bitrate = closestBitrate
+            binding.settingsBitrate.text = getBitrateText(audioConfig.bitrate)
         }
     }
 
     private fun setupSamplingRate() {
-        binding.settingsSamplingRate.text = getSamplingRateText(config.samplingRate)
+        binding.settingsSamplingRate.text = getSamplingRateText(audioConfig.samplingRate)
         binding.settingsSamplingRateHolder.setOnClickListener {
             val items = getSamplingRatesArray()
                 .map { RadioItem(it, getSamplingRateText(it)) } as ArrayList
 
-            RadioGroupDialog(this@SettingsActivity, items, config.samplingRate) {
-                config.samplingRate = it as Int
-                binding.settingsSamplingRate.text = getSamplingRateText(config.samplingRate)
+            RadioGroupDialog(this@SettingsActivity, items, audioConfig.samplingRate) {
+                audioConfig.samplingRate = it as Int
+                binding.settingsSamplingRate.text = getSamplingRateText(audioConfig.samplingRate)
             }
         }
     }
@@ -251,23 +247,23 @@ class SettingsActivity : SimpleActivity() {
     }
 
     private fun getSamplingRatesArray(): ArrayList<Int> {
-        val baseRates = SAMPLING_RATES[config.extension]!!
-        val limits = SAMPLING_RATE_BITRATE_LIMITS[config.extension]!!
+        val baseRates = SAMPLING_RATES[audioConfig.extension]!!
+        val limits = SAMPLING_RATE_BITRATE_LIMITS[audioConfig.extension]!!
         val filteredRates = baseRates.filter {
-            config.bitrate in limits[it]!![0]..limits[it]!![1]
+            audioConfig.bitrate in limits[it]!![0]..limits[it]!![1]
         } as ArrayList
         return filteredRates
     }
 
     private fun adjustSamplingRate() {
         val availableSamplingRates = getSamplingRatesArray()
-        if (!availableSamplingRates.contains(config.samplingRate)) {
+        if (!availableSamplingRates.contains(audioConfig.samplingRate)) {
             if (availableSamplingRates.contains(DEFAULT_SAMPLING_RATE)) {
-                config.samplingRate = DEFAULT_SAMPLING_RATE
+                audioConfig.samplingRate = DEFAULT_SAMPLING_RATE
             } else {
-                config.samplingRate = availableSamplingRates.last()
+                audioConfig.samplingRate = availableSamplingRates.last()
             }
-            binding.settingsSamplingRate.text = getSamplingRateText(config.samplingRate)
+            binding.settingsSamplingRate.text = getSamplingRateText(audioConfig.samplingRate)
         }
     }
 
@@ -338,9 +334,9 @@ class SettingsActivity : SimpleActivity() {
     }
 
     private fun setupMicrophoneMode() {
-        binding.settingsMicrophoneMode.text = config.getMicrophoneModeText(config.microphoneMode)
+        binding.settingsMicrophoneMode.text = audioConfig.getMicrophoneModeText(audioConfig.microphoneMode)
         binding.settingsMicrophoneModeHolder.setOnClickListener {
-            if (config.wasMicModeWarningShown) {
+            if (audioConfig.wasMicModeWarningShown) {
                 showMicrophoneModeDialog()
             } else {
                 ConfirmationDialog(
@@ -350,7 +346,7 @@ class SettingsActivity : SimpleActivity() {
                     negative = 0,
                     positive = org.fossify.commons.R.string.ok
                 ) {
-                    config.wasMicModeWarningShown = true
+                    audioConfig.wasMicModeWarningShown = true
                     showMicrophoneModeDialog()
                 }
             }
@@ -362,17 +358,17 @@ class SettingsActivity : SimpleActivity() {
             .map { microphoneMode ->
                 RadioItem(
                     id = microphoneMode,
-                    title = config.getMicrophoneModeText(microphoneMode)
+                    title = audioConfig.getMicrophoneModeText(microphoneMode)
                 )
             } as ArrayList
 
         RadioGroupDialog(
             activity = this@SettingsActivity,
             items = items,
-            checkedItemId = config.microphoneMode
+            checkedItemId = audioConfig.microphoneMode
         ) {
-            config.microphoneMode = it as Int
-            binding.settingsMicrophoneMode.text = config.getMicrophoneModeText(config.microphoneMode)
+            audioConfig.microphoneMode = it as Int
+            binding.settingsMicrophoneMode.text = audioConfig.getMicrophoneModeText(audioConfig.microphoneMode)
         }
     }
 

@@ -16,7 +16,9 @@
         android:padding="@dimen/activity_margin"
         android:text="@string/no_recordings_found"
         android:textSize="@dimen/bigger_text_size"
-        android:textStyle="italic"
+        android:fontFamily="sans-serif-medium"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
         android:visibility="gone" />
 
     <com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller
@@ -51,6 +53,9 @@
 
     <RelativeLayout
         android:id="@+id/player_controls_wrapper"
+        android:background="@drawable/settings_card"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginBottom="6dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:layout_constraintBottom_toBottomOf="parent"

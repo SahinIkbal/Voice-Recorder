@@ -45,6 +45,8 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".activities.WidgetStudioActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".activities.ProfileEditorActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
 <activity android:name=".activities.ProfilesActivity" android:exported="false"/>
 <activity android:name=".activities.PinActivity" android:exported="true" android:theme="@android:style/Theme.Material.Light.Dialog.Alert">
 <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/></intent-filter></activity>

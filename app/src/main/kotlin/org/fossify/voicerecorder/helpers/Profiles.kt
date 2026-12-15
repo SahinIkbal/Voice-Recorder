@@ -11,7 +11,6 @@ class Profiles(val ctx: Context) {
     val prefs = ctx.getSharedPreferences("profiles", 0)
     val ids get() = prefs.getString("ids", "0")!!.split(",")
     val id get() = prefs.getString("active","0")!!
-    val prefix get() = if (id == "0") "" else "profile.$id."
     fun field(key: String, fallback: String = "", ref: String = id) =
         prefs.getString("$ref.$key", fallback)!!
     fun name(ref: String = id) = field("name","Default",ref)
@@ -28,7 +27,7 @@ class Profiles(val ctx: Context) {
         ctx.config.saveRecordingsFolder = folder
         ctx.config.filenamePattern = "{profile}_{date}_{time}_{counter}"
     }
-    fun nextCounter() = prefs.getInt("$id.counter",0)+1
+    fun nextCounter(ref: String = id) = prefs.getInt("$ref.counter",0)+1
     fun reserve() = nextCounter().also { prefs.edit().putInt("$id.counter",it).apply() }
 }
 

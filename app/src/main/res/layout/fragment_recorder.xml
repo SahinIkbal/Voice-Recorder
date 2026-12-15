@@ -10,68 +10,122 @@
         android:id="@+id/recorder_options"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="@dimen/big_margin"
+        android:layout_marginHorizontal="18dp"
+        android:layout_marginTop="6dp"
         android:orientation="horizontal"
         app:layout_constraintTop_toTopOf="parent">
 
-        <Button
+        <TextView
             android:id="@+id/open_profiles"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textAllCaps="false"
+            android:gravity="center"
+            android:fontFamily="sans-serif-medium"
+            android:paddingHorizontal="14dp"
+            android:minHeight="48dp"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
             tools:text="Profiles · Default" />
 
-        <Button
+        <TextView
             android:id="@+id/open_shortcuts"
-            style="?attr/borderlessButtonStyle"
+            android:layout_marginStart="8dp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/recordly_shortcuts"
-            android:textAllCaps="false" />
+            android:text="@string/widget_studio"
+            android:gravity="center"
+            android:fontFamily="sans-serif-medium"
+            android:paddingHorizontal="14dp"
+            android:minHeight="48dp"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackgroundBorderless" />
     </LinearLayout>
 
-    <com.visualizer.amplitude.AudioRecordView
-        android:id="@+id/recorder_visualizer"
+    <LinearLayout
+        android:id="@+id/session_panel"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_margin="@dimen/big_margin"
-        android:background="@drawable/frame_background"
-        app:chunkAlignTo="center"
-        app:chunkMaxHeight="200dp"
-        app:chunkMinHeight="2dp"
-        app:chunkRoundedCorners="true"
-        app:chunkSoftTransition="true"
-        app:chunkSpace="1dp"
-        app:chunkWidth="3dp"
-        app:layout_constraintBottom_toTopOf="@+id/recording_duration"
-        app:layout_constraintTop_toBottomOf="@id/recorder_options" />
-
-    <TextView
-        android:id="@+id/recorder_hint"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
+        android:layout_marginHorizontal="18dp"
+        android:layout_marginVertical="16dp"
+        android:orientation="vertical"
         android:gravity="center"
-        android:padding="16dp"
-        android:textSize="16sp"
-        app:layout_constraintTop_toTopOf="@id/recorder_visualizer"
-        app:layout_constraintBottom_toBottomOf="@id/recorder_visualizer"
-        app:layout_constraintStart_toStartOf="@id/recorder_visualizer"
-        app:layout_constraintEnd_toEndOf="@id/recorder_visualizer"
-        tools:text="Tap the microphone to record" />
+        android:paddingVertical="16dp"
+        android:background="@drawable/session_panel"
+        app:layout_constraintTop_toBottomOf="@id/recorder_options"
+        app:layout_constraintBottom_toTopOf="@id/toggle_recording_button">
 
-    <org.fossify.commons.views.MyTextView
-        android:id="@+id/recording_duration"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/bigger_margin"
-        android:textSize="@dimen/extra_big_text_size"
-        app:layout_constraintBottom_toTopOf="@+id/toggle_recording_button"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        tools:text="00:00" />
+        <TextView
+            android:id="@+id/session_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingHorizontal="16dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:fontFamily="sans-serif-medium"
+            android:textSize="13sp"
+            android:textColor="#82E7D3"
+            tools:text="Ready" />
+
+        <TextView
+            android:id="@+id/recording_duration"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textSize="50sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="22sp"
+            android:autoSizeMaxTextSize="50sp"
+            android:autoSizeStepGranularity="2sp"
+            android:maxLines="1"
+            android:textColor="#F4FCFF"
+            android:fontFeatureSettings="tnum"
+            android:fontFamily="sans-serif-light"
+            android:text="00:00" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <com.visualizer.amplitude.AudioRecordView
+                android:id="@+id/recorder_visualizer"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginHorizontal="16dp"
+                app:chunkAlignTo="center"
+                app:chunkMaxHeight="145dp"
+                app:chunkMinHeight="2dp"
+                app:chunkRoundedCorners="true"
+                app:chunkSoftTransition="true"
+                app:chunkSpace="2dp"
+                app:chunkWidth="3dp" />
+
+            <ImageView
+                android:id="@+id/idle_wave"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginHorizontal="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/idle_wave" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/recorder_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:lineSpacingExtra="4dp"
+            android:textColor="#D2E5EE"
+            android:textSize="14sp"
+            tools:text="M4A   ·   96 kbps   ·   48 kHz" />
+    </LinearLayout>
 
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/cancel_recording_button"

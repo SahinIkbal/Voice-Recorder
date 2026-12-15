@@ -8,12 +8,12 @@ import org.fossify.commons.helpers.BaseConfig
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.extensions.getDefaultRecordingsFolder
 
-class Config(context: Context) : BaseConfig(context) {
+class Config(context: Context, profileId: String = Profiles(context).id) : BaseConfig(context) {
     companion object {
         fun newInstance(context: Context) = Config(context)
     }
 
-    private val prefix = Profiles(context).prefix
+    private val prefix = if (profileId == "0") "" else "profile.$profileId."
 
     var saveRecordingsFolder: String
         get() = prefs.getString(prefix + SAVE_RECORDINGS, context.getDefaultRecordingsFolder())!!

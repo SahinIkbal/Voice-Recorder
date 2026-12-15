@@ -1,1 +1,12 @@
-<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android" android:minWidth="40dp" android:minHeight="40dp" android:targetCellWidth="1" android:targetCellHeight="1" android:initialLayout="@layout/widget_pin" android:resizeMode="horizontal|vertical" android:updatePeriodMillis="0" android:configure="org.fossify.voicerecorder.activities.PinActivity" android:widgetFeatures="reconfigurable"/>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="40dp"
+    android:minHeight="32dp"
+    android:targetCellWidth="1"
+    android:targetCellHeight="1"
+    android:initialLayout="@layout/widget_pin"
+    android:minResizeHeight="32dp"
+    android:minResizeWidth="40dp"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:configure="org.fossify.voicerecorder.activities.PinActivity"
+    android:widgetFeatures="reconfigurable"/>

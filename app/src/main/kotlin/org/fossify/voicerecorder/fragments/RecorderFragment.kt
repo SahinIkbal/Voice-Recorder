@@ -5,7 +5,10 @@ import android.app.AlertDialog
 import android.content.Context
 import org.fossify.voicerecorder.activities.ProfilesActivity
 import org.fossify.voicerecorder.helpers.Profiles
-import org.fossify.voicerecorder.helpers.showRecordingShortcuts
+import org.fossify.voicerecorder.activities.WidgetStudioActivity
+import org.fossify.voicerecorder.activities.ProfileEditorActivity
+import org.fossify.voicerecorder.activities.panel
+import androidx.core.graphics.ColorUtils
 import android.content.Intent
 import android.graphics.drawable.Drawable
 import android.os.Handler
@@ -83,7 +86,8 @@ class RecorderFragment(
         binding.openProfiles.setOnClickListener {
             context.startActivity(Intent(context, ProfilesActivity::class.java))
         }
-        binding.openShortcuts.setOnClickListener { (context as? BaseSimpleActivity)?.showRecordingShortcuts() }
+        binding.openShortcuts.setOnClickListener { context.startActivity(Intent(context,WidgetStudioActivity::class.java)) }
+        binding.recorderHint.setOnClickListener { context.startActivity(Intent(context,ProfileEditorActivity::class.java)) }
         refreshView()
         updateRecordingDuration(0)
         binding.toggleRecordingButton.setDebouncedClickListener {
@@ -134,16 +138,17 @@ class RecorderFragment(
 
         binding.cancelRecordingButton.applyColorFilter(properTextColor)
         binding.saveRecordingButton.applyColorFilter(properTextColor)
-        binding.recorderVisualizer.chunkColor = properPrimaryColor
-        binding.recordingDuration.setTextColor(properTextColor)
+        binding.recorderVisualizer.chunkColor = 0xff82e7d3.toInt()
+        binding.openProfiles.background = context.panel(properPrimaryColor,24)
+        binding.openShortcuts.background = context.panel(ColorUtils.setAlphaComponent(properTextColor,22),24)
         binding.openProfiles.setTextColor(properPrimaryColor.getContrastColor())
         binding.openShortcuts.setTextColor(properTextColor)
-        listOf(binding.recordAction, binding.saveAction, binding.discardAction, binding.recorderHint)
+        listOf(binding.recordAction, binding.saveAction, binding.discardAction)
             .forEach { it.setTextColor(properTextColor) }
     }
 
     private fun updateRecordingDuration(duration: Int) {
-        binding.recordingDuration.text = duration.getFormattedDuration()
+        binding.recordingDuration.text = if (duration == 0) "00:00" else duration.getFormattedDuration()
     }
 
     private fun getToggleButtonIcon(): Drawable {
@@ -228,13 +233,21 @@ class RecorderFragment(
         val idle = status == RECORDING_STOPPED
         val config = context.config
         val profiles = Profiles(context)
-        binding.openProfiles.text = resources.getString(R.string.recordly_profiles, profiles.name())
-        binding.recorderHint.beVisibleIf(idle)
+        binding.openProfiles.text = resources.getString(R.string.recordly_profiles, profiles.name()) + "  ▾"
+        binding.idleWave.beVisibleIf(idle)
+        binding.sessionStatus.text = when (status) {
+            RECORDING_RUNNING -> "●  Recording  ·  " + RecorderService.sessionName
+            RECORDING_PAUSED -> "Ⅱ  Paused  ·  " + RecorderService.sessionName
+            else -> "Ready to record"
+        }
+        binding.sessionStatus.setTextColor(if (status == RECORDING_RUNNING) 0xffff9d95.toInt() else 0xff82e7d3.toInt())
+        binding.recorderHint.isEnabled = idle
         if (idle) {
             val folder = config.saveRecordingsFolder.trimEnd('/').substringAfterLast('/')
-            binding.recorderHint.text = resources.getString(
-                R.string.recordly_hint, profiles.name(), config.getExtension().uppercase(), folder
-            )
+            val format = config.getExtension().uppercase()
+            binding.recorderHint.text = "$format   ·   ${config.bitrate/1000} kbps   ·   ${config.samplingRate} Hz\n$folder   ›"
+        } else {
+            binding.recorderHint.text = "Tap the checkmark to save"
         }
         val action = when (status) {
             RECORDING_RUNNING -> R.string.recordly_pause
@@ -271,7 +284,7 @@ class RecorderFragment(
             else -> {
                 binding.toggleRecordingButton.alpha = 1f
                 binding.recorderVisualizer.recreate()
-                binding.recordingDuration.text = null
+                updateRecordingDuration(0)
             }
         }
     }
