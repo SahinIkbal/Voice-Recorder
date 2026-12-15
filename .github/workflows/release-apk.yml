@@ -1,0 +1,63 @@
+name: Signed release APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [signed-release-apk]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build signed FOSS release
+        env:
+          KEYSTORE: ${{ secrets.SIGNING_STORE_FILE_BASE64 || secrets.KEYSTORE_BASE64 || secrets.SIGNING_STORE_FILE }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE:?Missing base64 release keystore}"
+          : "${SIGNING_KEY_ALIAS:?Missing signing alias}"
+          : "${SIGNING_KEY_PASSWORD:?Missing key password}"
+          : "${SIGNING_STORE_PASSWORD:?Missing store password}"
+          umask 077
+          export SIGNING_STORE_FILE="$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$SIGNING_STORE_FILE"' EXIT
+          printf '%s' "$KEYSTORE" | base64 --decode > "$SIGNING_STORE_FILE"
+          unset KEYSTORE
+          ./gradlew --no-daemon --no-configuration-cache :app:assembleFossRelease
+
+      - name: Verify signature and package
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          files=(app/build/outputs/apk/foss/release/*.apk)
+          test "${#files[@]}" -eq 1
+          apk="${files[0]}"
+          cert=$("$tools/apksigner" verify --print-certs "$apk")
+          if grep -qi 'CN=Android Debug' <<< "$cert"; then exit 1; fi
+          grep 'certificate SHA-256 digest:' <<< "$cert"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
+          grep -q "^package: name='org.fossify.voicerecorder' " "$RUNNER_TEMP/badging"
+          if grep -q '^application-debuggable' "$RUNNER_TEMP/badging"; then exit 1; fi
+          cp "$apk" "$RUNNER_TEMP/Voice-Recorder.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-apk
+          path: ${{ runner.temp }}/Voice-Recorder.apk
+          retention-days: 1
+          if-no-files-found: error
