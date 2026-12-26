@@ -27,6 +27,14 @@ class Profiles(val ctx: Context) {
         ctx.config.saveRecordingsFolder = folder
         ctx.config.filenamePattern = "{profile}_{date}_{time}_{counter}"
     }
+    fun isVideo(ref: String = id) = field("mode", "audio", ref) == "video"
+    fun cameraFacing(ref: String = id) = field("camera", "back", ref)
+    fun videoQuality(ref: String = id) = field("vquality", "720", ref)
+    fun videoFps(ref: String = id) = field("vfps", "30", ref).toIntOrNull()?.coerceIn(15, 60) ?: 30
+    fun videoBitrate(ref: String = id) = field("vbitrate", "0", ref).toIntOrNull()?.coerceAtLeast(0) ?: 0
+    fun videoAudio(ref: String = id) = field("vaudio", "yes", ref) != "no"
+    fun videoTorch(ref: String = id) = field("vtorch", "no", ref) == "yes"
+    fun videoStabilize(ref: String = id) = field("vstab", "yes", ref) != "no"
     fun nextCounter(ref: String = id) = prefs.getInt("$ref.counter",0)+1
     fun reserve() = nextCounter().also { prefs.edit().putInt("$id.counter",it).apply() }
 }

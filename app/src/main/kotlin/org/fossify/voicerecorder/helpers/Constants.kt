@@ -5,12 +5,14 @@ package org.fossify.voicerecorder.helpers
 const val REPOSITORY_NAME = "Voice-Recorder"
 
 const val RECORDER_RUNNING_NOTIF_ID = 10000
+const val VIDEO_RECORDER_NOTIF_ID = 10001
 
 private const val PATH = "com.fossify.voicerecorder.action."
 const val GET_RECORDER_INFO = PATH + "GET_RECORDER_INFO"
 const val STOP_AMPLITUDE_UPDATE = PATH + "STOP_AMPLITUDE_UPDATE"
 const val TOGGLE_PAUSE = PATH + "TOGGLE_PAUSE"
 const val CANCEL_RECORDING = PATH + "CANCEL_RECORDING"
+const val TOGGLE_TORCH = PATH + "TOGGLE_TORCH"
 
 const val EXTENSION_M4A = 0
 const val EXTENSION_MP3 = 1

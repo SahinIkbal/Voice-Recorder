@@ -5,8 +5,10 @@
 
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
@@ -14,6 +16,12 @@
 
     <uses-feature
         android:name="android.hardware.faketouch"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.camera.autofocus"
         android:required="false" />
 
     <!--suppress DeprecatedClassUsageInspection -->
@@ -54,6 +62,8 @@
 <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES"/><category android:name="android.intent.category.DEFAULT"/></intent-filter></activity-alias>
 <service android:name=".helpers.RecordTile" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:icon="@drawable/ic_microphone_vector" android:label="Record audio" android:exported="true">
 <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service>
+<service android:name=".helpers.VideoTile" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:icon="@drawable/ic_start_recording_vector" android:label="Record video" android:exported="true">
+<intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service>
 <receiver android:name=".helpers.PinWidget" android:exported="false" android:label="Pinned recorder">
  <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
  <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_pin"/></receiver>
@@ -66,6 +76,12 @@
 <receiver android:name=".helpers.BoardWidget" android:exported="false" android:label="Profile dashboard">
  <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
  <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_board"/></receiver>
+<receiver android:name=".helpers.VideoWidget" android:exported="false" android:label="Quick video">
+ <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+ <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_video"/></receiver>
+<receiver android:name=".helpers.CustomWidget" android:exported="false" android:label="Custom bar">
+ <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+ <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_custom"/></receiver>
         <receiver
             android:name=".helpers.MyWidgetRecordDisplayProvider"
             android:exported="true"
@@ -137,6 +153,11 @@
                 <action android:name="org.fossify.voicerecorder.action.TOGGLE_PAUSE" />
             </intent-filter>
         </service>
+
+        <service
+            android:name=".services.VideoRecorderService"
+            android:exported="false"
+            android:foregroundServiceType="camera|microphone" />
 
         <activity-alias
             android:name=".activities.SplashActivity.Red"

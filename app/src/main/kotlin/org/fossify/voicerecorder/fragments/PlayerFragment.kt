@@ -23,6 +23,7 @@ import org.fossify.commons.extensions.getContrastColor
 import org.fossify.commons.extensions.getFormattedDuration
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
+import org.fossify.commons.extensions.openPathIntent
 import org.fossify.commons.extensions.showErrorToast
 import org.fossify.commons.extensions.updateTextColors
 import org.fossify.commons.extensions.value
@@ -245,6 +246,19 @@ class PlayerFragment(
     }
 
     override fun playRecording(recording: Recording, playOnPrepared: Boolean) {
+        if (recording.isVideo && playOnPrepared) {
+            pausePlayback()
+            val activity = context as? SimpleActivity
+            if (activity != null) {
+                activity.openPathIntent(
+                    path = recording.path,
+                    forceChooser = false,
+                    applicationId = org.fossify.voicerecorder.BuildConfig.APPLICATION_ID,
+                    forceMimeType = "video/*"
+                )
+            }
+            return
+        }
         resetProgress(recording)
         (binding.recordingsList.adapter as RecordingsAdapter).updateCurrentRecording(recording.id)
         playOnPreparation = playOnPrepared

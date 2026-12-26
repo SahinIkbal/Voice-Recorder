@@ -181,7 +181,7 @@ class TrashAdapter(
                 it.setTextColor(textColor)
             }
 
-            recordingTitle.text = recording.title
+            recordingTitle.text = if (recording.isVideo) "🎬 ${recording.title}" else recording.title
             recordingDate.text = recording.timestamp.formatDate(root.context)
             recordingDuration.text = recording.duration.getFormattedDuration()
             recordingSize.text = recording.size.formatSize()

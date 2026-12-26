@@ -76,6 +76,11 @@ class MainActivity : SimpleActivity() {
 
         bus = EventBus.getDefault()
         bus!!.register(this)
+        if (intent?.getBooleanExtra(BackgroundRecordActivity.EXTRA_REQUEST_CAMERA, false) == true) {
+            if (checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(android.Manifest.permission.CAMERA), 204)
+            }
+        }
         if (config.recordAfterLaunch && !RecorderService.isRunning) {
             Intent(this@MainActivity, RecorderService::class.java).apply {
                 try {

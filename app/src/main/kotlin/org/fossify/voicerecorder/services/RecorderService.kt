@@ -98,8 +98,13 @@ class RecorderService : Service() {
                 toast("Bookmark " + clock())
             }
             else -> if (!isRunning) {
-                intent.getStringExtra("profile")?.let { Profiles(this).select(it) }
-                startRecording()
+                if (VideoRecorderService.isRunning) {
+                    toast("Stop video recording first")
+                    stopSelf()
+                } else {
+                    intent.getStringExtra("profile")?.let { Profiles(this).select(it) }
+                    startRecording()
+                }
             }
         }
 

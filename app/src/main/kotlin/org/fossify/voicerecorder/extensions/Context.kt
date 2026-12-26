@@ -95,14 +95,19 @@ fun Context.hasRecordings(): Boolean {
     return if (isRPlus()) {
         getDocumentSdk30(recordingsFolder)
             ?.listFiles()
-            ?.any { it.isAudioRecording() }
+            ?.any { it.isMediaRecording() }
             ?: false
     } else {
         File(recordingsFolder)
             .listFiles()
-            ?.any { it.isAudioFast() }
+            ?.any { it.isAudioFast() || it.isVideoFile() }
             ?: false
     }
+}
+
+private fun File.isVideoFile(): Boolean {
+    val ext = extension.lowercase()
+    return ext == "mp4" || ext == "mkv" || ext == "webm" || ext == "3gp"
 }
 
 fun Context.getAllRecordings(trashed: Boolean = false): ArrayList<Recording> {
@@ -132,7 +137,7 @@ private fun Context.getRecordings(trashed: Boolean = false): ArrayList<Recording
     val folder = if (trashed) trashFolder else config.saveRecordingsFolder
     val files = recordingFolders(folder,trashed).flatMap { getDocumentSdk30(it)?.listFiles()?.toList().orEmpty() }
     files.forEach { file ->
-        if (file.isAudioRecording()) {
+        if (file.isMediaRecording()) {
             recordings.add(
                 readRecordingFromFile(file)
             )
@@ -173,7 +178,7 @@ private fun Context.getLegacyRecordings(trashed: Boolean = false): ArrayList<Rec
     }
     val files = recordingFolders(folder,trashed).flatMap { File(it).listFiles()?.toList().orEmpty() }
 
-    files.filter { it.isAudioFast() }.forEach {
+    files.filter { it.isAudioFast() || it.isVideoFile() }.forEach {
         val id = it.hashCode()
         val title = it.name
         val path = it.absolutePath
@@ -187,7 +192,8 @@ private fun Context.getLegacyRecordings(trashed: Boolean = false): ArrayList<Rec
                 path = path,
                 timestamp = timestamp,
                 duration = duration,
-                size = size
+                size = size,
+                isVideo = it.isVideoFile()
             )
         )
     }
@@ -207,7 +213,8 @@ private fun Context.readRecordingFromFile(file: DocumentFile): Recording {
         path = path,
         timestamp = timestamp,
         duration = duration.toInt(),
-        size = size
+        size = size,
+        isVideo = file.isVideoRecording()
     )
 }
 

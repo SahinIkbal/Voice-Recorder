@@ -6,5 +6,6 @@ data class Recording(
     val path: String,
     val timestamp: Long,
     val duration: Int,
-    val size: Int
+    val size: Int,
+    val isVideo: Boolean = false
 )
