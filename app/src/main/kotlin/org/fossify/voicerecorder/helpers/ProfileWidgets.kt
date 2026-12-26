@@ -41,6 +41,7 @@ class BoardWidget : ProfileWidget()
 class VideoWidget : ProfileWidget()
 class CustomWidget : ProfileWidget()
 class CustomDockWidget : ProfileWidget()
+class HubWidget : ProfileWidget()
 
 private fun Context.command(action: String) = Intent(this, BackgroundRecordActivity::class.java).setAction(action)
 private fun Context.click(intent: Intent) = PendingIntent.getActivity(
@@ -54,7 +55,8 @@ enum class WidgetKind(val provider: Class<out ProfileWidget>, val layout: Int, v
     BOARD(BoardWidget::class.java, R.layout.widget_board, "Dashboard", 2),
     VIDEO(VideoWidget::class.java, R.layout.widget_video, "Video", 1),
     CUSTOM(CustomWidget::class.java, R.layout.widget_custom, "Custom", 1),
-    CUSTOM_SWITCH(CustomDockWidget::class.java, R.layout.widget_custom_switch, "Custom+", 2)
+    CUSTOM_SWITCH(CustomDockWidget::class.java, R.layout.widget_custom_switch, "Custom+", 2),
+    HUB(HubWidget::class.java, R.layout.widget_hub, "Audio+Vid", 2)
 }
 
 data class WidgetTarget(val kind: WidgetKind, val id: Int)
@@ -317,7 +319,7 @@ fun renderWidget(
                 cell(
                     cellId, viewId, bgId, bdId,
                     if (activeHere) stopLabel else startLabel,
-                    if (activeHere) "stop" else "record:${p.id}",
+                    if (activeHere) "stop" else "audio:${p.id}",
                     if (activeHere) activeColor() else style.accent,
                     if (activeHere) "Stop audio recording" else "Start audio recording"
                 )
@@ -463,6 +465,60 @@ fun renderWidget(
                 hide(R.id.cell_v_pause)
                 hide(R.id.cell_v_mark)
             }
+        }
+        WidgetKind.HUB -> {
+            val backActive = videoRunning && (if (preview) false else VS.activeCamera == "back")
+            val frontActive = videoRunning && !preview && VS.activeCamera == "front"
+            cell(
+                R.id.cell_h_audio, R.id.w_h_audio, R.id.bg_h_audio, R.id.bd_h_audio,
+                if (audioRunning) stopLabel else if (style.iconsOnly) style.startIcon() else "Audio",
+                if (audioRunning) "stop" else "audio:${p.id}",
+                if (audioRunning) activeColor() else style.accent,
+                if (audioRunning) "Stop audio recording" else "Start audio recording"
+            )
+            cell(
+                R.id.cell_h_back, R.id.w_h_back, R.id.bg_h_back, R.id.bd_h_back,
+                if (backActive) vStop else if (style.iconsOnly) "${style.videoIcon()} B" else "Back",
+                if (backActive) "stop" else "video:back",
+                if (backActive) activeColor() else style.videoAccent,
+                if (backActive) "Stop back video" else "Record back video (no viewfinder)"
+            )
+            cell(
+                R.id.cell_h_front, R.id.w_h_front, R.id.bg_h_front, R.id.bd_h_front,
+                if (frontActive) vStop else if (style.iconsOnly) "🤳 F" else "Front",
+                if (frontActive) "stop" else "video:front",
+                if (frontActive) activeColor() else ColorUtils.blendARGB(style.videoAccent, 0xffff897d.toInt(), 0.35f),
+                if (frontActive) "Stop front video" else "Record front video (no viewfinder)"
+            )
+            val pauseLbl = if (style.iconsOnly) {
+                if (paused) style.resumeIcon() else style.pauseIcon()
+            } else {
+                if (paused) style.resume else style.pause
+            }
+            cell(
+                R.id.cell_h_pause, R.id.w_h_pause, R.id.bg_h_pause, R.id.bd_h_pause,
+                pauseLbl, if (running) TOGGLE_PAUSE else "pick",
+                if (paused) style.pausedColor else style.surface,
+                if (paused) "Resume" else "Pause"
+            )
+            val prevAction = if (style.customSwitchAudioOnly) "prev_audio" else "prev"
+            val nextAction = if (style.customSwitchAudioOnly) "next_audio" else "next"
+            if (style.showArrows) {
+                cell(R.id.cell_prev, R.id.w_prev, R.id.bg_prev, R.id.bd_prev, "‹", prevAction, description = "Previous profile")
+                cell(R.id.cell_next, R.id.w_next, R.id.bg_next, R.id.bd_next, "›", nextAction, description = "Next profile")
+            } else {
+                hide(R.id.cell_prev)
+                hide(R.id.cell_next)
+            }
+            val isVidProfile = p.isVideo(p.id)
+            val lensHint = if (isVidProfile && !style.iconsOnly) {
+                if (p.cameraFacing(p.id) == "front") " (F)" else " (B)"
+            } else ""
+            val chevron = if (style.showChevron) " ▾" else ""
+            cell(
+                R.id.cell_profile, R.id.w_profile, R.id.bg_profile, R.id.bd_profile,
+                "${profileDisplay(p.id)}$lensHint$chevron", "pick", profileSurface(p.id), "Switch profile"
+            )
         }
         WidgetKind.CUSTOM, WidgetKind.CUSTOM_SWITCH -> {
             val slots = style.parsedSlots()

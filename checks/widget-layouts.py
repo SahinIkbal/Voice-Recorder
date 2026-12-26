@@ -12,6 +12,7 @@ for kind, cells in {
     'video': 'v_back v_front v_pause v_mark',
     'custom': 'slot0 slot1 slot2 slot3 slot4',
     'custom_switch': 'slot0 slot1 slot2 slot3 slot4 prev profile next qaction',
+    'hub': 'h_audio h_back h_front h_pause prev profile next',
 }.items():
     provider = ET.parse(res / f'xml/widget_{kind}.xml').getroot()
     assert provider.get(android + 'initialLayout') == f'@layout/widget_{kind}'

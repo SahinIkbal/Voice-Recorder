@@ -78,6 +78,13 @@ class BackgroundRecordActivity : SimpleActivity() {
                     val facing = action.substringAfter(':')
                     startHeadlessVideo(p.id, facing)
                 }
+                action.startsWith("audio:") -> {
+                    val ref = action.substringAfter(':').ifEmpty { p.id }
+                    if (ref in p.ids) {
+                        p.select(ref)
+                        startHeadlessAudio(ref)
+                    }
+                }
                 action.startsWith("video:") -> {
                     val ref = action.substringAfter(':').ifEmpty { p.id }
                     if (ref in p.ids) {

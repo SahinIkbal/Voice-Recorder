@@ -233,7 +233,7 @@ class WidgetStudioActivity : StudioActivity() {
                 target = WidgetTarget(WidgetKind.entries[it], 0)
                 repaint()
             }
-            note(layoutSec, "Shared style applies to all 7 widgets. Pick a placed widget above for a custom style.")
+            note(layoutSec, "Shared style applies to all 8 widgets. Pick a placed widget above for a custom style.")
         }
 
         // 1. Style Presets

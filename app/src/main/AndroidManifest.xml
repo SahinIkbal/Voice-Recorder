@@ -85,6 +85,9 @@
 <receiver android:name=".helpers.CustomDockWidget" android:exported="true" android:label="Custom + switcher">
  <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
  <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_custom_switch"/></receiver>
+<receiver android:name=".helpers.HubWidget" android:exported="true" android:label="Audio + Video">
+ <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+ <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_hub"/></receiver>
         <receiver
             android:name=".helpers.MyWidgetRecordDisplayProvider"
             android:exported="true"
