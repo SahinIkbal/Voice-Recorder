@@ -17,7 +17,7 @@ fun Activity.showRecordingShortcuts() {
         "Quick video  ·  2×1" to "Start headless back or front camera video recording with no viewfinder opened. Switches to Stop, Timer, Pause and Mark while recording.",
         "Custom bar  ·  4×1" to "Build your own 1–5 button bar inside Widget studio → Custom Bar Builder. Mix audio, back/front video, profiles, pause, mark, timer, level meter and torch.",
         "Custom + switcher  ·  4×2" to "Your 5-slot custom bar on top, with a profile switcher and smart video/lens/torch button on the bottom. Enable 'cycle audio profiles only' in Widget studio to switch only audio profiles.",
-        "Audio + Video  ·  4×2" to "Separate Audio, Back video, Front video, and Pause/Resume buttons on top, with just a full-width profile switcher on the bottom.",
+        "Audio + Video  ·  4×2" to "Separate Audio, Back video, Front video, and Open/Pause/Resume buttons on top (opens Recordly when idle, pauses/resumes while recording), with just a full-width profile switcher on the bottom.",
         "Quick Settings: Record audio" to "Swipe down twice, tap Edit and add Record audio. Tap the tile to start or stop.",
         "Quick Settings: Record video" to "Swipe down twice, tap Edit and add Record video. Tap to start or stop headless back camera video with no viewfinder."
     )

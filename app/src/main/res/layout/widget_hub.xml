@@ -155,7 +155,7 @@
                 android:maxLines="1"
                 android:paddingHorizontal="4dp"
                 android:textColor="#FFFFFF"
-                android:text="Pause"
+                android:text="Open"
                 android:textSize="13sp" />
         </FrameLayout>
         </LinearLayout>

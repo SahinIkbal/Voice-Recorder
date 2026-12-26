@@ -347,17 +347,25 @@ fun renderWidget(
                 )
             }
             key == "pause" -> {
-                val lbl = if (style.iconsOnly) {
-                    if (paused) style.resumeIcon() else style.pauseIcon()
+                if (!running) {
+                    cell(
+                        cellId, viewId, bgId, bdId,
+                        if (style.iconsOnly) "↗" else "Open",
+                        "open", style.surface, "Open Recordly"
+                    )
                 } else {
-                    if (paused) style.resume else style.pause
+                    val lbl = if (style.iconsOnly) {
+                        if (paused) style.resumeIcon() else style.pauseIcon()
+                    } else {
+                        if (paused) style.resume else style.pause
+                    }
+                    cell(
+                        cellId, viewId, bgId, bdId, lbl,
+                        TOGGLE_PAUSE,
+                        if (paused) style.pausedColor else style.surface,
+                        if (paused) "Resume" else "Pause"
+                    )
                 }
-                cell(
-                    cellId, viewId, bgId, bdId, lbl,
-                    if (running) TOGGLE_PAUSE else "pick",
-                    if (paused) style.pausedColor else style.surface,
-                    if (paused) "Resume" else "Pause"
-                )
             }
             key == "mark" -> cell(
                 cellId, viewId, bgId, bdId,
@@ -490,17 +498,25 @@ fun renderWidget(
                 if (frontActive) activeColor() else ColorUtils.blendARGB(style.videoAccent, 0xffff897d.toInt(), 0.35f),
                 if (frontActive) "Stop front video" else "Record front video (no viewfinder)"
             )
-            val pauseLbl = if (style.iconsOnly) {
-                if (paused) style.resumeIcon() else style.pauseIcon()
+            if (!running) {
+                cell(
+                    R.id.cell_h_pause, R.id.w_h_pause, R.id.bg_h_pause, R.id.bd_h_pause,
+                    if (style.iconsOnly) "↗" else "Open",
+                    "open", style.surface, "Open Recordly"
+                )
             } else {
-                if (paused) style.resume else style.pause
+                val pauseLbl = if (style.iconsOnly) {
+                    if (paused) style.resumeIcon() else style.pauseIcon()
+                } else {
+                    if (paused) style.resume else style.pause
+                }
+                cell(
+                    R.id.cell_h_pause, R.id.w_h_pause, R.id.bg_h_pause, R.id.bd_h_pause,
+                    pauseLbl, TOGGLE_PAUSE,
+                    if (paused) style.pausedColor else style.surface,
+                    if (paused) "Resume" else "Pause"
+                )
             }
-            cell(
-                R.id.cell_h_pause, R.id.w_h_pause, R.id.bg_h_pause, R.id.bd_h_pause,
-                pauseLbl, if (running) TOGGLE_PAUSE else "pick",
-                if (paused) style.pausedColor else style.surface,
-                if (paused) "Resume" else "Pause"
-            )
             val prevAction = if (style.customSwitchAudioOnly) "prev_audio" else "prev"
             val nextAction = if (style.customSwitchAudioOnly) "next_audio" else "next"
             if (style.showArrows) {
