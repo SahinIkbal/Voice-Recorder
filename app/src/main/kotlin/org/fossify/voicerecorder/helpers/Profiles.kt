@@ -15,7 +15,9 @@ class Profiles(val ctx: Context) {
         prefs.getString("$ref.$key", fallback)!!
     fun name(ref: String = id) = field("name","Default",ref)
     fun label(ref: String = id) = field("icon","🎙",ref) + " " + name(ref)
-    fun color(ref: String = id) = android.graphics.Color.parseColor(field("color","#225D69",ref))
+    fun color(ref: String = id) = runCatching {
+        android.graphics.Color.parseColor(field("color", "#225D69", ref))
+    }.getOrDefault(0xff225d69.toInt())
     fun select(ref: String) {
         if (ref in ids) prefs.edit().putString("active",ref).apply()
     }

@@ -1,0 +1,12 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:initialLayout="@layout/widget_custom_switch"
+    android:previewLayout="@layout/widget_custom_switch"
+    android:previewImage="@drawable/ic_microphone_widget_icon"
+    android:minResizeHeight="64dp"
+    android:minResizeWidth="195dp"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0" />

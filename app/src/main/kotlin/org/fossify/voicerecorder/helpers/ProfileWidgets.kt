@@ -20,9 +20,15 @@ import org.fossify.voicerecorder.services.RecorderService as RS
 import org.fossify.voicerecorder.services.VideoRecorderService as VS
 
 open class ProfileWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = refreshProfiles(context)
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        val kind = WidgetKind.entries.firstOrNull { it.provider == javaClass }
+        val explicit = if (kind != null) ids.map { WidgetTarget(kind, it) } else emptyList()
+        refreshProfiles(context, extraTargets = explicit)
+    }
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: android.os.Bundle) {
-        refreshProfiles(context)
+        val kind = WidgetKind.entries.firstOrNull { it.provider == javaClass }
+        val explicit = if (kind != null) listOf(WidgetTarget(kind, id)) else emptyList()
+        refreshProfiles(context, extraTargets = explicit)
     }
     override fun onDeleted(context: Context, ids: IntArray) {
         ids.forEach { WidgetStyle.save(context, it, null); Profiles(context).prefs.edit().remove("widget$it").apply() }
@@ -34,10 +40,11 @@ class ControlWidget : ProfileWidget()
 class BoardWidget : ProfileWidget()
 class VideoWidget : ProfileWidget()
 class CustomWidget : ProfileWidget()
+class CustomDockWidget : ProfileWidget()
 
 private fun Context.command(action: String) = Intent(this, BackgroundRecordActivity::class.java).setAction(action)
 private fun Context.click(intent: Intent) = PendingIntent.getActivity(
-    this, 22, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    this, intent.action?.hashCode() ?: 22, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 )
 
 enum class WidgetKind(val provider: Class<out ProfileWidget>, val layout: Int, val title: String, val rows: Int) {
@@ -46,7 +53,8 @@ enum class WidgetKind(val provider: Class<out ProfileWidget>, val layout: Int, v
     PIN(PinWidget::class.java, R.layout.widget_pin, "Pinned", 1),
     BOARD(BoardWidget::class.java, R.layout.widget_board, "Dashboard", 2),
     VIDEO(VideoWidget::class.java, R.layout.widget_video, "Video", 1),
-    CUSTOM(CustomWidget::class.java, R.layout.widget_custom, "Custom", 1)
+    CUSTOM(CustomWidget::class.java, R.layout.widget_custom, "Custom", 1),
+    CUSTOM_SWITCH(CustomDockWidget::class.java, R.layout.widget_custom_switch, "Custom+", 2)
 }
 
 data class WidgetTarget(val kind: WidgetKind, val id: Int)
@@ -58,14 +66,19 @@ fun placedWidgets(c: Context): List<WidgetTarget> {
     }
 }
 
-fun refreshProfiles(c: Context, tick: Boolean = false) {
+fun refreshProfiles(c: Context, tick: Boolean = false, extraTargets: List<WidgetTarget> = emptyList()) {
     val manager = AppWidgetManager.getInstance(c) ?: return
-    for (target in placedWidgets(c)) {
-        if (tick && target.kind != WidgetKind.CONTROL && target.kind != WidgetKind.VIDEO && target.kind != WidgetKind.CUSTOM) continue
-        val bounds = manager.getAppWidgetOptions(target.id)
-        val height = bounds.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
-        val rowHeight = if (height > 0) height / target.kind.rows else 52
-        manager.updateAppWidget(target.id, renderWidget(c, target, WidgetStyle.load(c, target.id), rowHeight))
+    val targets = (placedWidgets(c) + extraTargets).distinctBy { it.id }
+    for (target in targets) {
+        if (tick && target.kind != WidgetKind.CONTROL && target.kind != WidgetKind.VIDEO && target.kind != WidgetKind.CUSTOM && target.kind != WidgetKind.CUSTOM_SWITCH) continue
+        runCatching {
+            val bounds = manager.getAppWidgetOptions(target.id)
+            val height = bounds.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+            val rowHeight = if (height > 0) height / target.kind.rows else 52
+            manager.updateAppWidget(target.id, renderWidget(c, target, WidgetStyle.load(c, target.id), rowHeight))
+        }.onFailure { err ->
+            android.util.Log.e("RecordlyWidget", "Failed to update ${target.kind} #${target.id}", err)
+        }
     }
     if (!tick) {
         runCatching { TileService.requestListeningState(c, ComponentName(c, RecordTile::class.java)) }
@@ -96,7 +109,11 @@ fun customSlotLabel(key: String, p: Profiles): String = when {
     key == "level" -> "Level Meter"
     key == "prev" -> "Prev Profile"
     key == "next" -> "Next Profile"
+    key == "prev_audio" -> "Prev Audio Profile"
+    key == "next_audio" -> "Next Audio Profile"
     key == "pick" -> "Profile Picker"
+    key == "cam_flip" -> "Flip Camera (Back/Front)"
+    key == "mode_toggle" -> "Toggle Audio/Video"
     key == "torch" -> "Torch Toggle"
     key == "open" -> "Open Recordly"
     key == "none" -> "Empty (Hidden)"
@@ -129,7 +146,7 @@ fun renderWidget(
     val levelValue = if (preview) 4 else if (audioRunning) RS.level else 0
 
     val views = RemoteViews(c.packageName, target.kind.layout)
-    val refs = p.prefs.getString("widget${target.id}", "")!!.split(",").filter { it in p.ids }
+    val refs = p.prefs.getString("widget${target.id}", "").orEmpty().split(",").filter { it in p.ids }
     val shape = intArrayOf(R.drawable.panel_0, R.drawable.panel_8, R.drawable.panel_16, R.drawable.panel_48)[style.radius]
     val border1 = intArrayOf(R.drawable.border_0_1, R.drawable.border_8_1, R.drawable.border_16_1, R.drawable.border_48_1)[style.radius]
     val border2 = intArrayOf(R.drawable.border_0_2, R.drawable.border_8_2, R.drawable.border_16_2, R.drawable.border_48_2)[style.radius]
@@ -354,6 +371,18 @@ fun renderWidget(
             )
             key == "prev" -> cell(cellId, viewId, bgId, bdId, "‹", "prev", style.surface, "Previous profile")
             key == "next" -> cell(cellId, viewId, bgId, bdId, "›", "next", style.surface, "Next profile")
+            key == "prev_audio" -> cell(cellId, viewId, bgId, bdId, "‹", "prev_audio", style.surface, "Previous audio profile")
+            key == "next_audio" -> cell(cellId, viewId, bgId, bdId, "›", "next_audio", style.surface, "Next audio profile")
+            key == "cam_flip" -> {
+                val front = p.cameraFacing(p.id) == "front"
+                val lbl = if (style.iconsOnly) (if (front) "🤳" else "📷") else if (front) "Front" else "Back"
+                cell(cellId, viewId, bgId, bdId, lbl, "cam_flip", style.videoAccent, "Switch camera lens")
+            }
+            key == "mode_toggle" -> {
+                val isVid = p.isVideo(p.id)
+                val lbl = if (style.iconsOnly) (if (isVid) "🎥" else "🎙") else if (isVid) "Video" else "Audio"
+                cell(cellId, viewId, bgId, bdId, lbl, "mode_toggle", if (isVid) style.videoAccent else style.accent, "Toggle audio/video mode")
+            }
             key == "pick" -> {
                 val chevron = if (style.showChevron) " ▾" else ""
                 cell(cellId, viewId, bgId, bdId, "${profileDisplay(p.id)}$chevron", "pick", profileSurface(p.id), "Switch profile")
@@ -435,11 +464,87 @@ fun renderWidget(
                 hide(R.id.cell_v_mark)
             }
         }
-        WidgetKind.CUSTOM -> {
+        WidgetKind.CUSTOM, WidgetKind.CUSTOM_SWITCH -> {
             val slots = style.parsedSlots()
             for (i in 0 until 5) {
                 val key = slots.getOrNull(i) ?: "none"
                 renderCustomSlot(i, key)
+            }
+            if (target.kind == WidgetKind.CUSTOM_SWITCH) {
+                val prevAction = if (style.customSwitchAudioOnly) "prev_audio" else "prev"
+                val nextAction = if (style.customSwitchAudioOnly) "next_audio" else "next"
+                if (style.showArrows) {
+                    cell(R.id.cell_prev, R.id.w_prev, R.id.bg_prev, R.id.bd_prev, "‹", prevAction, description = "Previous profile")
+                    cell(R.id.cell_next, R.id.w_next, R.id.bg_next, R.id.bd_next, "›", nextAction, description = "Next profile")
+                } else {
+                    hide(R.id.cell_prev)
+                    hide(R.id.cell_next)
+                }
+                val isVidProfile = p.isVideo(p.id)
+                val lensHint = if (isVidProfile && !style.iconsOnly) {
+                    if (p.cameraFacing(p.id) == "front") " (F)" else " (B)"
+                } else ""
+                val chevron = if (style.showChevron) " ▾" else ""
+                cell(
+                    R.id.cell_profile, R.id.w_profile, R.id.bg_profile, R.id.bd_profile,
+                    "${profileDisplay(p.id)}$lensHint$chevron", "pick", profileSurface(p.id), "Switch profile"
+                )
+                val torchOn = if (preview) false else VS.torchOn
+                val front = p.cameraFacing(p.id) == "front"
+                when (style.customDockAction) {
+                    0 -> when { // Auto: Torch during video rec, clock during audio rec, lens flip on video profile, quick video back on audio profile
+                        videoRunning -> cell(
+                            R.id.cell_qaction, R.id.w_qaction, R.id.bg_qaction, R.id.bd_qaction,
+                            if (style.iconsOnly) "⚡" else if (torchOn) "Torch ON" else "Torch",
+                            TOGGLE_TORCH, if (torchOn) style.pausedColor else style.surface, "Toggle torch"
+                        )
+                        audioRunning -> cell(
+                            R.id.cell_qaction, R.id.w_qaction, R.id.bg_qaction, R.id.bd_qaction,
+                            clockText, "pick", style.surface, "Elapsed time"
+                        )
+                        isVidProfile -> cell(
+                            R.id.cell_qaction, R.id.w_qaction, R.id.bg_qaction, R.id.bd_qaction,
+                            if (style.iconsOnly) (if (front) "🤳" else "📷") else if (front) "Front" else "Back",
+                            "cam_flip", style.videoAccent, "Switch camera lens"
+                        )
+                        else -> cell(
+                            R.id.cell_qaction, R.id.w_qaction, R.id.bg_qaction, R.id.bd_qaction,
+                            if (style.iconsOnly) style.videoIcon() else "$vStart B",
+                            "video:back", style.videoAccent, "Quick back video"
+                        )
+                    }
+                    1 -> cell( // Mode toggle (Audio/Video)
+                        R.id.cell_qaction, R.id.w_qaction, R.id.bg_qaction, R.id.bd_qaction,
+                        if (style.iconsOnly) (if (isVidProfile) "🎥" else "🎙") else if (isVidProfile) "Video" else "Audio",
+                        "mode_toggle", if (isVidProfile) style.videoAccent else style.accent, "Toggle audio/video mode"
+                    )
+                    2 -> { // Camera lens (or torch while recording video)
+                        if (videoRunning) {
+                            cell(
+                                R.id.cell_qaction, R.id.w_qaction, R.id.bg_qaction, R.id.bd_qaction,
+                                if (style.iconsOnly) "⚡" else if (torchOn) "Torch ON" else "Torch",
+                                TOGGLE_TORCH, if (torchOn) style.pausedColor else style.surface, "Toggle torch"
+                            )
+                        } else {
+                            cell(
+                                R.id.cell_qaction, R.id.w_qaction, R.id.bg_qaction, R.id.bd_qaction,
+                                if (style.iconsOnly) (if (front) "🤳" else "📷") else if (front) "Front" else "Back",
+                                "cam_flip", style.videoAccent, "Switch camera lens"
+                            )
+                        }
+                    }
+                    3 -> cell( // Torch
+                        R.id.cell_qaction, R.id.w_qaction, R.id.bg_qaction, R.id.bd_qaction,
+                        if (style.iconsOnly) "⚡" else if (torchOn) "Torch ON" else "Torch",
+                        if (videoRunning) TOGGLE_TORCH else "pick",
+                        if (torchOn) style.pausedColor else style.surface, "Toggle torch"
+                    )
+                    4 -> cell( // Elapsed clock
+                        R.id.cell_qaction, R.id.w_qaction, R.id.bg_qaction, R.id.bd_qaction,
+                        clockText, "pick", style.surface, "Elapsed time"
+                    )
+                    else -> hide(R.id.cell_qaction)
+                }
             }
         }
         else -> {

@@ -47,7 +47,9 @@ data class WidgetStyle @JvmOverloads constructor(
     val showArrows: Boolean = true,
     val stopHint: Boolean = false,
     val containerPadding: Int = 4,
-    val presetName: String = ""
+    val presetName: String = "",
+    val customSwitchAudioOnly: Boolean = false,
+    val customDockAction: Int = 0
 ) {
     fun encode() = JSONObject().apply {
         put("start", start); put("stop", stop); put("pause", pause); put("resume", resume); put("mark", mark)
@@ -64,6 +66,7 @@ data class WidgetStyle @JvmOverloads constructor(
         put("showElapsed", showElapsed); put("showLevel", showLevel)
         put("showPause", showPause); put("showMark", showMark); put("showArrows", showArrows)
         put("stopHint", stopHint); put("containerPadding", containerPadding); put("presetName", presetName)
+        put("customSwitchAudioOnly", customSwitchAudioOnly); put("customDockAction", customDockAction)
     }.toString()
 
     fun parsedSlots(): List<String> = customSlots.split(",").map { it.trim() }.filter { it.isNotEmpty() }.take(5)
@@ -321,7 +324,9 @@ data class WidgetStyle @JvmOverloads constructor(
                 showArrows = j.optBoolean("showArrows", d.showArrows),
                 stopHint = j.optBoolean("stopHint", d.stopHint),
                 containerPadding = j.optInt("containerPadding", d.containerPadding).coerceIn(0, 12),
-                presetName = j.optString("presetName", d.presetName)
+                presetName = j.optString("presetName", d.presetName),
+                customSwitchAudioOnly = j.optBoolean("customSwitchAudioOnly", d.customSwitchAudioOnly),
+                customDockAction = j.optInt("customDockAction", d.customDockAction).coerceIn(0, 5)
             )
         }.getOrDefault(WidgetStyle())
     }

@@ -18,10 +18,10 @@ Recordly records MP4 (H.264 + optional AAC audio) directly via Camera2 to `Media
 
 ## Widget studio
 
-Open **Widget studio** from the recorder, settings, or profile list. Switch between **Idle**, **Rec**, and **Pause** in the preview without using the microphone or camera, and cycle the preview backdrop (**Dark / Light / Indigo / Teal**) to check contrast and transparency. The layout selector previews all six widget layouts (**Switcher, Controls, Pinned, Dashboard, Video, Custom**). By default **Apply** changes all six layouts. Select a placed widget from **All widgets** to give it a separate style. **Use defaults → Apply** returns that widget to the shared settings.
+Open **Widget studio** from the recorder, settings, or profile list. Switch between **Idle**, **Rec**, and **Pause** in the preview without using the microphone or camera, and cycle the preview backdrop (**Dark / Light / Indigo / Teal**) to check contrast and transparency. The layout selector previews all seven widget layouts (**Switcher, Controls, Pinned, Dashboard, Video, Custom, Custom+**). By default **Apply** changes all seven layouts. Select a placed widget from **All widgets** to give it a separate style. **Use defaults → Apply** returns that widget to the shared settings.
 
 - **Style presets**: One-tap themes (**Recordly, Glass, Outline, Stealth, Cinema, Ocean, Sunset, Mono**).
-- **Custom bar builder**: Configure each of the 5 slots on the **Custom bar** widget with Audio Rec, Video (Back/Front), Pause/Resume, Bookmark, Elapsed Clock, Level Meter, Prev/Next/Pick Profile, Torch, Open App, any specific Audio or Video profile, or Empty (hidden).
+- **Custom bar builder**: Configure each of the 5 slots shared by **Custom bar** and **Custom + switcher** with Audio Rec, Video (Back/Front), Pause/Resume, Bookmark, Elapsed Clock, Level Meter, Prev/Next Profile, Prev/Next Audio Profile, Profile Picker, Flip Camera (Back/Front), Toggle Audio/Video, Torch, Open App, any specific Audio or Video profile, or Empty (hidden). **Audio Rec** and **Video (Back/Front)** always use the currently active profile; pinned `profile:` slots always launch that specific profile. Also configure **Custom+: cycle audio profiles only** and the **Custom+ bottom-row button** (**Auto, Mode, Lens, Torch, Clock, Hide**).
 - **Shape & style**: Button style (**Solid, Tinted, Outline, Minimal**), height (**Slim, Regular, Fill**), corner radius (**Square, Soft, Round, Pill**), opacity (25–100%), and spacing gap (0–10 dp).
 - **Border & card**: Button border (**None, Thin 1dp, Bold 2dp**) with auto or custom color, plus optional rounded outer container card with opacity (0–100%), padding (0–12 dp), and color.
 - **Colors**: Background, Audio start, Video start, Stop/Recording, Paused, profile color override, and auto/custom text color.
@@ -40,6 +40,7 @@ Tap **Widget studio → How to add** on the Recorder screen for instructions. To
 * **Profile dashboard (4×2)** lets you choose up to four distinct audio or video profiles in order. Add profiles first, then place the widget.
 * **Quick video (2×1)** starts headless back or front camera video recording with no viewfinder opened, then switches to Stop, timer, Pause, and Mark while recording.
 * **Custom bar (4×1)** renders up to 5 customizable slots configured in **Widget studio → Custom bar builder**.
+* **Custom + switcher (4×2)** puts the 5-slot custom bar on the top row and a profile switcher (`‹`, active profile picker with video lens hint, `›`) plus a smart action button (**Auto: Torch while recording video, Clock while recording audio, Back/Front lens flip on video profiles, Quick back video on audio profiles**, or override to Mode / Lens / Torch / Clock / Hide) on the bottom row. Enable **Custom+: cycle audio profiles only** in Widget studio to skip video profiles when pressing `‹` / `›`.
 * In your phone's Quick Settings editor add **Record audio** or **Record video**. Tap either tile to start or stop. Long press opens profiles on devices supporting tile preferences.
 
 Switching profiles during a take changes the next recording. The current file and Automate preference stay with the starting profile.

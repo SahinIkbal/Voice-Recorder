@@ -78,7 +78,10 @@ class WidgetStudioActivity : StudioActivity() {
 
     private fun repaint() {
         previewCard.background = panel(backdropColor(), 22)
-        val widget = renderWidget(this, target, style, 56, previewState).apply(this, preview)
+        // Inflate RemoteViews with applicationContext so AppCompatViewInflater does not swap
+        // ImageView for AppCompatImageView, whose setImageResource lacks @RemotableViewMethod.
+        val previewContext = applicationContext
+        val widget = renderWidget(previewContext, target, style, 56, previewState).apply(previewContext, preview)
         preview.removeAllViews()
         val width = when (target.kind) {
             WidgetKind.PIN -> px(84)
@@ -120,7 +123,8 @@ class WidgetStudioActivity : StudioActivity() {
         val p = Profiles(this)
         val options = mutableListOf(
             "audio", "video_back", "video_front", "pause", "mark",
-            "elapsed", "level", "prev", "next", "pick", "torch", "open", "none"
+            "elapsed", "level", "prev", "next", "prev_audio", "next_audio",
+            "pick", "cam_flip", "mode_toggle", "torch", "open", "none"
         )
         p.ids.forEach { options.add("profile:$it") }
         val labels = options.map { customSlotLabel(it, p) }.toTypedArray()
@@ -128,7 +132,9 @@ class WidgetStudioActivity : StudioActivity() {
             .setTitle("Slot ${slotIndex + 1} action")
             .setItems(labels) { _, which ->
                 currentSlots[slotIndex] = options[which]
-                target = WidgetTarget(WidgetKind.CUSTOM, target.id)
+                if (target.kind != WidgetKind.CUSTOM && target.kind != WidgetKind.CUSTOM_SWITCH) {
+                    target = WidgetTarget(WidgetKind.CUSTOM, target.id)
+                }
                 update(style.copy(customSlots = currentSlots.joinToString(",")))
                 refresh()
             }
@@ -227,7 +233,7 @@ class WidgetStudioActivity : StudioActivity() {
                 target = WidgetTarget(WidgetKind.entries[it], 0)
                 repaint()
             }
-            note(layoutSec, "Shared style applies to all 6 widgets. Pick a placed widget above for a custom style.")
+            note(layoutSec, "Shared style applies to all 7 widgets. Pick a placed widget above for a custom style.")
         }
 
         // 1. Style Presets
@@ -261,11 +267,11 @@ class WidgetStudioActivity : StudioActivity() {
         val builderSec = section("Custom bar builder")
         val builderBody = column()
         builderBody.visibility = if (showBuilder) View.VISIBLE else View.GONE
-        row(builderSec, "Configure 5 slots", "Mix audio, back/front video, profiles & controls") {
+        row(builderSec, "Configure 5 slots & switcher", "Shared by Custom bar and Custom + switcher") {
             showBuilder = !showBuilder
             builderBody.visibility = if (showBuilder) View.VISIBLE else View.GONE
-            if (showBuilder && target.id == 0 && target.kind != WidgetKind.CUSTOM) {
-                target = WidgetTarget(WidgetKind.CUSTOM, 0)
+            if (showBuilder && target.id == 0 && target.kind != WidgetKind.CUSTOM && target.kind != WidgetKind.CUSTOM_SWITCH) {
+                target = WidgetTarget(WidgetKind.CUSTOM_SWITCH, 0)
                 repaint()
             }
         }
@@ -282,7 +288,14 @@ class WidgetStudioActivity : StudioActivity() {
             }
             slotViews.add(tv)
         }
-        note(builderBody, "Hidden slots collapse automatically so remaining buttons expand evenly.")
+        note(builderBody, "Audio Rec and Video (Back/Front) use the active profile. Hidden slots collapse evenly.")
+        toggle(builderBody, "Custom+: cycle audio profiles only", style.customSwitchAudioOnly) {
+            update(style.copy(customSwitchAudioOnly = it))
+        }
+        note(builderBody, "Custom+ bottom-row button")
+        scrollableSegment(builderBody, listOf("Auto", "Mode", "Lens", "Torch", "Clock", "Hide"), style.customDockAction) {
+            update(style.copy(customDockAction = it))
+        }
 
         // 3. Shape, Style & Spacing
         val shape = section("Shape & style")

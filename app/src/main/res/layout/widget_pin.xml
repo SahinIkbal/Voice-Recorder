@@ -29,7 +29,9 @@
                 android:layout_height="match_parent"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
-                android:scaleType="fitXY" />
+                android:scaleType="fitXY"
+                android:padding="2dp"
+                android:src="@drawable/panel_accent_default" />
             <ImageView
                 android:id="@+id/bd_pin"
                 android:layout_width="match_parent"
@@ -47,7 +49,9 @@
                 android:gravity="center"
                 android:maxLines="1"
                 android:paddingHorizontal="4dp"
-                android:textColor="#FFFFFF" />
+                android:textColor="#0B1523"
+                android:text="Rec"
+                android:textSize="13sp" />
         </FrameLayout>
         </LinearLayout>
     </LinearLayout>

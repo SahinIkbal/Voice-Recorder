@@ -29,7 +29,9 @@
                 android:layout_height="match_parent"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
-                android:scaleType="fitXY" />
+                android:scaleType="fitXY"
+                android:padding="2dp"
+                android:src="@drawable/panel_default" />
             <ImageView
                 android:id="@+id/bd_v_back"
                 android:layout_width="match_parent"
@@ -47,7 +49,9 @@
                 android:gravity="center"
                 android:maxLines="1"
                 android:paddingHorizontal="4dp"
-                android:textColor="#FFFFFF" />
+                android:textColor="#FFFFFF"
+                android:text="Vid Back"
+                android:textSize="13sp" />
         </FrameLayout>
         <FrameLayout
             android:id="@+id/cell_v_front"
@@ -60,7 +64,9 @@
                 android:layout_height="match_parent"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
-                android:scaleType="fitXY" />
+                android:scaleType="fitXY"
+                android:padding="2dp"
+                android:src="@drawable/panel_default" />
             <ImageView
                 android:id="@+id/bd_v_front"
                 android:layout_width="match_parent"
@@ -78,10 +84,13 @@
                 android:gravity="center"
                 android:maxLines="1"
                 android:paddingHorizontal="4dp"
-                android:textColor="#FFFFFF" />
+                android:textColor="#FFFFFF"
+                android:text="Vid Front"
+                android:textSize="13sp" />
         </FrameLayout>
         <FrameLayout
             android:id="@+id/cell_v_pause"
+            android:visibility="gone"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="0.9">
@@ -91,7 +100,9 @@
                 android:layout_height="match_parent"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
-                android:scaleType="fitXY" />
+                android:scaleType="fitXY"
+                android:padding="2dp"
+                android:src="@drawable/panel_default" />
             <ImageView
                 android:id="@+id/bd_v_pause"
                 android:layout_width="match_parent"
@@ -109,10 +120,13 @@
                 android:gravity="center"
                 android:maxLines="1"
                 android:paddingHorizontal="4dp"
-                android:textColor="#FFFFFF" />
+                android:textColor="#FFFFFF"
+                android:text="Pause"
+                android:textSize="13sp" />
         </FrameLayout>
         <FrameLayout
             android:id="@+id/cell_v_mark"
+            android:visibility="gone"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="0.9">
@@ -122,7 +136,9 @@
                 android:layout_height="match_parent"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
-                android:scaleType="fitXY" />
+                android:scaleType="fitXY"
+                android:padding="2dp"
+                android:src="@drawable/panel_default" />
             <ImageView
                 android:id="@+id/bd_v_mark"
                 android:layout_width="match_parent"
@@ -140,7 +156,9 @@
                 android:gravity="center"
                 android:maxLines="1"
                 android:paddingHorizontal="4dp"
-                android:textColor="#FFFFFF" />
+                android:textColor="#FFFFFF"
+                android:text="Mark"
+                android:textSize="13sp" />
         </FrameLayout>
         </LinearLayout>
     </LinearLayout>

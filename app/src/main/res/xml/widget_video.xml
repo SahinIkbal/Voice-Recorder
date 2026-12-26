@@ -4,6 +4,8 @@
     android:targetCellWidth="2"
     android:targetCellHeight="1"
     android:initialLayout="@layout/widget_video"
+    android:previewLayout="@layout/widget_video"
+    android:previewImage="@drawable/ic_microphone_widget_icon"
     android:minResizeHeight="32dp"
     android:minResizeWidth="110dp"
     android:resizeMode="horizontal|vertical"

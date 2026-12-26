@@ -64,24 +64,27 @@
 <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service>
 <service android:name=".helpers.VideoTile" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:icon="@drawable/ic_start_recording_vector" android:label="Record video" android:exported="true">
 <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service>
-<receiver android:name=".helpers.PinWidget" android:exported="false" android:label="Pinned recorder">
+<receiver android:name=".helpers.PinWidget" android:exported="true" android:label="Pinned recorder">
  <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
  <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_pin"/></receiver>
-<receiver android:name=".helpers.SwitchWidget" android:exported="false" android:label="Profile switcher">
+<receiver android:name=".helpers.SwitchWidget" android:exported="true" android:label="Profile switcher">
  <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
  <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_switch"/></receiver>
-<receiver android:name=".helpers.ControlWidget" android:exported="false" android:label="Recording controls">
+<receiver android:name=".helpers.ControlWidget" android:exported="true" android:label="Recording controls">
  <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
  <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_control"/></receiver>
-<receiver android:name=".helpers.BoardWidget" android:exported="false" android:label="Profile dashboard">
+<receiver android:name=".helpers.BoardWidget" android:exported="true" android:label="Profile dashboard">
  <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
  <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_board"/></receiver>
-<receiver android:name=".helpers.VideoWidget" android:exported="false" android:label="Quick video">
+<receiver android:name=".helpers.VideoWidget" android:exported="true" android:label="Quick video">
  <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
  <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_video"/></receiver>
-<receiver android:name=".helpers.CustomWidget" android:exported="false" android:label="Custom bar">
+<receiver android:name=".helpers.CustomWidget" android:exported="true" android:label="Custom bar">
  <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
  <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_custom"/></receiver>
+<receiver android:name=".helpers.CustomDockWidget" android:exported="true" android:label="Custom + switcher">
+ <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+ <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_custom_switch"/></receiver>
         <receiver
             android:name=".helpers.MyWidgetRecordDisplayProvider"
             android:exported="true"

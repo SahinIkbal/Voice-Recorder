@@ -30,6 +30,33 @@ class BackgroundRecordActivity : SimpleActivity() {
                     p.select(ids[(ids.indexOf(p.id) + ids.size + (if (action == "next") 1 else -1)) % ids.size])
                     refreshProfiles(this)
                 }
+                action == "prev_audio" || action == "next_audio" -> {
+                    val audioIds = p.ids.filter { !p.isVideo(it) }.ifEmpty { p.ids }
+                    val idx = audioIds.indexOf(p.id)
+                    val nextIdx = if (idx < 0) 0 else (idx + audioIds.size + (if (action == "next_audio") 1 else -1)) % audioIds.size
+                    p.select(audioIds[nextIdx])
+                    refreshProfiles(this)
+                }
+                action == "cam_flip" -> {
+                    if (VideoRecorderService.isRunning) {
+                        Toast.makeText(this, "Stop video recording to switch camera", Toast.LENGTH_SHORT).show()
+                    } else {
+                        val next = if (p.cameraFacing(p.id) == "front") "back" else "front"
+                        p.prefs.edit().putString("${p.id}.camera", next).apply()
+                        Toast.makeText(this, "Camera: ${next.replaceFirstChar { it.uppercase() }}", Toast.LENGTH_SHORT).show()
+                        refreshProfiles(this)
+                    }
+                }
+                action == "mode_toggle" -> {
+                    if (VideoRecorderService.isAnyRecording()) {
+                        Toast.makeText(this, "Stop recording to switch mode", Toast.LENGTH_SHORT).show()
+                    } else {
+                        val next = if (p.isVideo(p.id)) "audio" else "video"
+                        p.prefs.edit().putString("${p.id}.mode", next).apply()
+                        Toast.makeText(this, "Mode: ${next.replaceFirstChar { it.uppercase() }}", Toast.LENGTH_SHORT).show()
+                        refreshProfiles(this)
+                    }
+                }
                 VideoRecorderService.isRunning -> when (action) {
                     "stop", RECORD_INTENT_ACTION, "video:back", "video:front" -> stopService(videoService)
                     "mark", TOGGLE_PAUSE, TOGGLE_TORCH -> startService(videoService.setAction(action))
